@@ -28,6 +28,40 @@ In `chain`, the previous and current characters `ch` help predict `a`, then `ha`
 
 At startup, the program scores each vocabulary word by the geometric mean of its frequency and the product of its neural transition probabilities, including the end marker. It normalizes scores per model and combines them with equal weight. While typing it filters these cached scores by the entire current prefix, ignoring case. Only words seen during training can appear. An unknown prefix gives an empty list. Previous words in the sentence are not used.
 
+## Train with Google Books English 1-grams
+
+Place the downloaded [2020 English unigrams](https://storage.googleapis.com/books/ngrams/books/20200217/eng/eng-1-ngrams_exports.html) under `ngrams/` beside `books.yaml`. For the complete dataset use shards 00000 through 00023. A subset is allowed. The program prints each file it reads, so check that it sees all 24 before relying on full coverage.
+
+```sh
+cargo build --release --locked
+./target/release/industry words create books.yaml
+./target/release/industry words predict hel books.yaml
+./target/release/industry words run books.yaml
+```
+
+- The `corpus` path accepts a directory of `1-*.gz` files or one individual gzip or uncompressed v3 file. Use a dedicated directory without duplicate downloads. Yearly fields follow the word, separated by tabs. Each field contains year, match count and volume count separated by commas.
+- The English profile keeps ASCII letters with internal apostrophes or hyphens, up to 48 bytes. It skips numbers, tagged copies such as `book_NOUN`, and accented words. Use the standard text profile for multilingual data.
+- By default, training adds match counts from 1980 through 2019 inclusive, combines case variants across shards, removes totals below 100 and selects up to 100,000 words. Adjust `from_year`, `to_year`, `min_count` and `max_words` in books.yaml. Numeric metadata never enters the vocabulary.
+- Input streams through 64 temporary disk partitions. Allow space for filtered word/count pairs in your system temporary directory. On Linux, set `TMPDIR` to a large writable disk if needed. Peak ingestion memory depends on the largest partition and vocabulary limit. Inference holds the selected vocabulary in memory.
+- For each two-character context, the trainer sums count raised to `power` for each observed next character, then normalizes the distribution. Each epoch performs one cross-entropy update per context in shuffled order. The default 0.75 softens very high counts. Set it to 1 for raw counts. Plain text training also uses grouped updates with power 1. Ranking keeps original word counts. Training cost per epoch depends on distinct contexts and alphabet size rather than total occurrences.
+
+## Save and restore from the CLI
+
+Create already persists a new model. Save packs every compatible model of the selected type in the configured directory into one portable snapshot. Run save after training finishes. Copy the snapshot and YAML together to your destination.
+
+```sh
+./target/release/industry words save english.chains books.yaml
+# On the destination machine, after building
+./target/release/industry words restore english.chains books.yaml
+./target/release/industry words predict hel books.yaml
+```
+
+For plain text use `words save vocabulary.chains` and `words restore vocabulary.chains` with the default words.yaml. For numeric regression use `save numeric.chains` and `restore numeric.chains` with the default industry.yaml. A custom YAML path can follow the snapshot filename in every command.
+
+Snapshot paths are relative to the working directory. Model and corpus paths are relative to the YAML. Restore checks word token rules or numeric parameter order and target. It validates the entire snapshot before installing files. Existing identical files are accepted. If there are conflicting or extra models, change the YAML models path to a fresh directory. Save refuses to overwrite a snapshot.
+
+Snapshots contain the original trained weights and vocabulary or normalization data in readable JSON Lines. Keep them private. Inference requires no corpus or CSV. Restore recovers completed models for prediction. A subsequent create trains a new ensemble member from scratch.
+
 ## Numeric regression
 
 Industry is a Rust command-line kernel for scalar regression. Each call to `create` trains a new sequence of small neural networks and saves it to one JSON file. Each call to `run` loads every saved chain from the configured directory and returns the arithmetic mean of their predictions.

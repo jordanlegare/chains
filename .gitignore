@@ -2,3 +2,5 @@
 /models/
 /word-models/
 /private*.txt
+/ngrams/
+*.chains

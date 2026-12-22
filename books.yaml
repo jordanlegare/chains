@@ -1,0 +1,14 @@
+# Google Books 20200217 English 1-grams. Use a directory or a single shard.
+corpus: ngrams
+models: word-models/books
+epochs: 80
+hidden: 48
+learning_rate: 0.1
+suggestions: 5
+extra: "'-"
+google_books:
+  from_year: 1980
+  to_year: 2019
+  min_count: 100
+  max_words: 100000
+  power: 0.75

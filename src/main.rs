@@ -1,4 +1,5 @@
 mod net;
+mod snapshot;
 mod words;
 use anyhow::{ensure, Context, Result};
 use net::Chain;
@@ -106,21 +107,11 @@ impl Config {
             x.push(v);
         }
         ensure!(x.len() == self.inputs.len(), "Unexpected input keys");
-        let mut paths = Vec::new();
-        for entry in
-            fs::read_dir(&self.models).context("Cannot read models directory. Run create first")?
-        {
-            let path = entry?.path();
-            if path
-                .file_name()
-                .and_then(|s| s.to_str())
-                .is_some_and(|s| s.starts_with("chain-") && s.ends_with(".json"))
-            {
-                paths.push(path);
-            }
-        }
-        ensure!(!paths.is_empty(), "No saved chains. Run create first");
-        paths.sort();
+        let paths = snapshot::paths(&self.models, "chain")?;
+        ensure!(
+            !paths.is_empty(),
+            "No saved chains. Run create or restore first"
+        );
         let mut chains = vec![];
         let mut avg = 0.;
         for (i, path) in paths.iter().enumerate() {
@@ -146,10 +137,21 @@ impl Config {
 
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
-    let usage = "Usage: industry create [config.yaml] | industry run [config.yaml] [--trace] | industry words {create|run|predict}";
+    let usage = "Usage: industry create [config.yaml] | industry run [config.yaml] [--trace] | industry [words] save|restore FILE [config.yaml] | industry words {create|run|predict}";
     let trigger = args.next().context(usage)?;
     if trigger == "words" {
         return words::cli(args);
+    }
+    if matches!(trigger.as_str(), "save" | "restore") {
+        let file = args.next().context(usage)?;
+        let config = args.next().unwrap_or_else(|| "industry.yaml".into());
+        ensure!(args.next().is_none(), "{usage}");
+        let c = Config::load(Path::new(&config))?;
+        return snapshot::command(&trigger, &file, &c.models, "chain", |data| {
+            let model: Chain = serde_json::from_slice(data)?;
+            model.predict(&c, vec![0.; c.parameters.len()])?;
+            Ok(())
+        });
     }
     let mut trace = false;
     let mut path = None;

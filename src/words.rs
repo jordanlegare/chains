@@ -1,5 +1,7 @@
 //! Character prediction from the two most recent keys. A shared network
 //! scores each successive character until the word boundary.
+use crate::snapshot;
+mod books;
 use anyhow::{ensure, Context, Result};
 use crossterm::{
     cursor::MoveTo,
@@ -11,7 +13,7 @@ use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
@@ -28,6 +30,7 @@ struct Options {
     suggestions: usize,
     extra: String,
     seed: Option<u64>,
+    google_books: Option<books::Settings>,
 }
 impl Options {
     fn load(path: &Path) -> Result<Self> {
@@ -55,8 +58,11 @@ impl Options {
         k.is_alphanumeric() || self.extra.contains(k)
     }
     fn create(&self) -> Result<()> {
-        let text = fs::read_to_string(&self.corpus)?;
-        let model = Model::train(self, &text)?;
+        let model = if let Some(settings) = &self.google_books {
+            Model::fit(self, settings.read(self)?)?
+        } else {
+            Model::train(self, &fs::read_to_string(&self.corpus)?)?
+        };
         fs::create_dir_all(&self.models)?;
         let path = self
             .models
@@ -90,7 +96,7 @@ struct Model {
     extra: String,
     seed: u64,
     hidden: usize,
-    words: BTreeMap<String, usize>,
+    words: BTreeMap<String, u64>,
     // Sparse pair embeddings avoid allocating every possible Unicode pair.
     pairs: BTreeMap<String, Vec<f64>>,
     output: BTreeMap<char, Vec<f64>>,
@@ -113,8 +119,12 @@ impl Model {
     fn train(c: &Options, text: &str) -> Result<Self> {
         let mut words = BTreeMap::new();
         for token in text.split(|k| !c.accepts(k)).filter(|s| !s.is_empty()) {
-            *words.entry(token.to_lowercase()).or_insert(0usize) += 1;
+            *words.entry(token.to_lowercase()).or_insert(0u64) += 1;
         }
+        Self::fit(c, words)
+    }
+
+    fn fit(c: &Options, words: BTreeMap<String, u64>) -> Result<Self> {
         ensure!(!words.is_empty(), "No words in corpus");
         let seed = c.seed.unwrap_or_else(rand::random);
         let mut rng = StdRng::seed_from_u64(seed);
@@ -125,29 +135,34 @@ impl Model {
         };
         let mut pairs = BTreeMap::new();
         let mut output = BTreeMap::new();
-        let mut samples = Vec::new();
+        // Aggregate weighted targets once per previous/current pair.
+        // A billion occurrences need the same number of updates as one.
+        let mut targets: BTreeMap<String, BTreeMap<char, f64>> = BTreeMap::new();
         for (word, count) in &words {
+            let weight = (*count as f64).powf(c.google_books.as_ref().map_or(1., |b| b.power));
             for (key, next) in steps(word) {
                 pairs.entry(key.clone()).or_insert_with(&mut init);
                 output.entry(next).or_insert_with(&mut init);
-                samples.push((key, next, *count));
+                *targets.entry(key).or_default().entry(next).or_default() += weight;
             }
         }
-        let mut order = Vec::new();
-        for (i, (_, _, count)) in samples.iter().enumerate() {
-            order.extend(std::iter::repeat_n(i, *count));
+        for dist in targets.values_mut() {
+            let total = dist.values().sum::<f64>();
+            for p in dist.values_mut() {
+                *p /= total;
+            }
         }
+        let mut order: Vec<_> = targets.iter().collect();
         let mut grad = vec![0.; c.hidden];
         for _ in 0..c.epochs {
             order.shuffle(&mut rng);
-            for &i in &order {
-                let (key, label, _) = &samples[i];
+            for &(key, dist) in &order {
                 let embedding = pairs.get_mut(key).unwrap();
                 let h: Vec<_> = embedding.iter().map(|v| v.tanh()).collect();
                 let logits = softmax_logits(&h, &output);
                 grad.fill(0.);
                 for ((ch, w), log_p) in output.iter_mut().zip(logits) {
-                    let delta = log_p.exp() - f64::from(ch == label);
+                    let delta = log_p.exp() - dist.get(ch).copied().unwrap_or_default();
                     for j in 0..c.hidden {
                         grad[j] += delta * w[j];
                         w[j] -= c.learning_rate * delta * h[j];
@@ -232,18 +247,8 @@ struct Predictor {
 }
 impl Predictor {
     fn load(c: &Options) -> Result<Self> {
-        let mut paths = BTreeSet::new();
-        for e in fs::read_dir(&c.models).context("Run words create first")? {
-            let path = e?.path();
-            if path
-                .file_name()
-                .and_then(|s| s.to_str())
-                .is_some_and(|s| s.starts_with("words-") && s.ends_with(".json"))
-            {
-                paths.insert(path);
-            }
-        }
-        ensure!(!paths.is_empty(), "Run words create first");
+        let paths = snapshot::paths(&c.models, "words")?;
+        ensure!(!paths.is_empty(), "Run words create or restore first");
         let mut scores = BTreeMap::new();
         for path in &paths {
             let model: Model = serde_json::from_slice(&fs::read(path)?)
@@ -340,13 +345,16 @@ fn live(c: &Options, p: &Predictor) -> Result<()> {
 }
 
 pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
-    let usage="Usage: industry words create [words.yaml] | run [words.yaml] | predict <prefix> [words.yaml]";
+    let usage="Usage: industry words create [words.yaml] | run [words.yaml] | predict <prefix> [words.yaml] | save|restore FILE [words.yaml]";
     let action = args.next().context(usage)?;
     ensure!(
-        matches!(action.as_str(), "create" | "run" | "predict"),
+        matches!(
+            action.as_str(),
+            "create" | "run" | "predict" | "save" | "restore"
+        ),
         "{usage}"
     );
-    let text = if action == "predict" {
+    let text = if matches!(action.as_str(), "predict" | "save" | "restore") {
         Some(args.next().context(usage)?)
     } else {
         None
@@ -356,6 +364,19 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
     let c = Options::load(Path::new(&path))?;
     if action == "create" {
         return c.create();
+    }
+    if matches!(action.as_str(), "save" | "restore") {
+        return snapshot::command(
+            &action,
+            text.as_deref().context(usage)?,
+            &c.models,
+            "words",
+            |data| {
+                let model: Model = serde_json::from_slice(data)?;
+                model.scores(&c)?;
+                Ok(())
+            },
+        );
     }
     let p = Predictor::load(&c)?;
     if let Some(line) = text {
