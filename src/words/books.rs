@@ -3,7 +3,9 @@
 use super::Options;
 use anyhow::{ensure, Context, Result};
 use flate2::read::MultiGzDecoder;
+use rayon::prelude::*;
 use serde::Deserialize;
+use std::sync::Mutex;
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap, HashMap},
@@ -16,8 +18,8 @@ use std::{
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Settings {
-    from_year: u16,
-    to_year: u16,
+    pub(super) from_year: u16,
+    pub(super) to_year: u16,
     min_count: u64,
     max_words: usize,
     pub(super) power: f64,
@@ -125,22 +127,27 @@ impl Settings {
         );
         let tmp = tempfile::tempdir()?;
         let buckets: Vec<_> = (0..64).map(|i| tmp.path().join(i.to_string())).collect();
-        let mut writers = buckets
+        let writers = buckets
             .iter()
-            .map(|p| File::create(p).map(BufWriter::new))
+            .map(|p| File::create(p).map(BufWriter::new).map(Mutex::new))
             .collect::<std::io::Result<Vec<_>>>()?;
         let hash = RandomState::new();
-        for (i, path) in paths.iter().enumerate() {
-            eprintln!("[{}/{}] Reading {}", i + 1, paths.len(), path.display());
-            self.stream(path, c, |word, count| {
-                let idx = hash.hash_one(&word) as usize % writers.len();
-                writeln!(writers[idx], "{word}\t{count}")?;
-                Ok(())
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(c.compute.cpu_threads)
+            .build()?;
+        pool.install(|| {
+            paths.par_iter().enumerate().try_for_each(|(i, path)| {
+                eprintln!("[{}/{}] Reading {}", i + 1, paths.len(), path.display());
+                self.stream(path, c, |word, count| {
+                    let idx = hash.hash_one(&word) as usize % writers.len();
+                    writeln!(writers[idx].lock().unwrap(), "{word}\t{count}")?;
+                    Ok(())
+                })
+                .with_context(|| format!("Cannot ingest {}", path.display()))
             })
-            .with_context(|| format!("Cannot ingest {}", path.display()))?;
-        }
-        for mut writer in writers {
-            writer.flush()?;
+        })?;
+        for w in writers {
+            w.into_inner().unwrap().flush()?;
         }
         let mut top = BinaryHeap::new();
         for path in buckets {

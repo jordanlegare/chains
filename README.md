@@ -1,5 +1,96 @@
 # Chains
 
+## Context-aware predictions and the desktop app
+
+Build with Rust 1.88 or newer. This demo uses the included small English and French text sample and synthetic context records. Run commands from the repository root.
+
+```sh
+cargo build --locked --release
+./target/release/industry words create words-gru.yaml
+./target/release/industry assist words-gru.yaml context examples/context
+./target/release/industry assist words-gru.yaml predict "open the ter"
+./target/release/industry assist words-gru.yaml bench examples/evaluation.txt
+python3 desktop.py words-gru.yaml
+```
+
+The desktop writing pad requires Python 3 with Tk. It sends the current line up to the cursor to the local Rust process through a private pipe. Tab accepts the first suggestion. Buttons replace the current token and insert a space. Copy text before closing. The editor does not hook other applications. Learning from accepted selections starts off. Reject, teach and correct always submit explicit feedback.
+
+For Google Books, use `books-gru.yaml` throughout and put English v3 unigrams under `ngrams/`. Training accepts partial sets. Verify the progress log shows 24 files for the full English collection. Context is optional and requires separate bigram and trigram records.
+
+```sh
+./target/release/industry words create books-gru.yaml
+./target/release/industry assist books-gru.yaml context context-shards 100 250000
+./target/release/industry assist books-gru.yaml predict "install the app"
+./target/release/industry words save english.chains books-gru.yaml
+python3 desktop.py books-gru.yaml
+```
+
+### How the assistant ranks suggestions
+
+The original `words run` and `words predict` commands use the base ensemble. The `assist` commands and desktop app use the combined ranker. The assistant combines neural rank, dictionary frequency, sentence context, personal preferences, keyboard edits and a specialist. It looks up vocabulary prefixes in a compact finite-state map. The GRU caches the last prefix state and recomputes after a divergent edit. Novel generation is a fallback when other sources have no candidates. Spelling candidates cover QWERTY neighbors, adjacent transpositions and doubled keys. This is a limited edit model. A trailing space requests a next word from context.
+
+The context builder reads a directory of `2-*.gz`, `3-*.gz` or matching .tsv files. Use English Google Books v3 records with a space-separated phrase then tab-separated year,match,volume triples. It skips tagged tokens, uses the configured year range and filters per-row counts before merging. Optional arguments set the minimum row count and approximate maximum number of phrases. It periodically prunes the lowest counts, so ranking can depend on shard order. Building replaces context.json in the model directory. The included tiny fixtures illustrate the format.
+
+### Learning and rollback
+
+```sh
+./target/release/industry assist words-gru.yaml feedback manual "my proj" project
+./target/release/industry assist words-gru.yaml feedback accept "my proj" project
+./target/release/industry assist words-gru.yaml feedback reject "my proj" projection
+./target/release/industry assist words-gru.yaml feedback correct "my proj" projector
+./target/release/industry assist words-gru.yaml status
+./target/release/industry assist words-gru.yaml rollback
+```
+
+Explicit labels adjust personal word scores and train a softmax gate using prefix length, available history, capitalization and underscores. An accepted first choice receives +1, another accepted choice +0.8, manual input +0.3 and rejection −0.5. Correction rewards the supplied word and penalizes a different first choice. Rejection alone provides no correct label for specialist evaluation.
+
+After eight labeled misses for the same initial characters, the engine fits a small classifier on fixed nonlinear features of the last two words and prefix. It scores that frozen candidate alongside the base ranker on the next six labeled events before updating feedback. A positive net gain in first-choice hits activates it. Every six further labels it must still beat the base or it is retired. These thresholds are starting heuristics. Later feedback is a small online comparison, not a statistically independent test set.
+
+Use one feedback writer at a time. Close the desktop app before CLI edits and reopen after changing models or context. Each feedback update saves the previous profile for one-step rollback. Profile files can contain words and fragments of preceding text. Keep the directory private. Base snapshots exclude profile.json, rollback.json, context.json and training checkpoints. Copy these separately only if you want them on the destination.
+
+### Training, CPU threads and CUDA
+
+Google Books gzip decoding runs across shards with Rayon. The default native trainer parallelizes mini-batches with deterministic reductions for a fixed thread count. CPU thread count 0 uses Rayon's default. The optional Candle backend batches masked variable-length sequences on CPU or CUDA, using FP32 for the tensor pass and host-side Adam. Mixed precision uses FP16 projection products on CUDA. The model file format stays the same. Device selection affects GRU training only.
+
+```sh
+cargo build --release --locked --features tensor
+# On an NVIDIA development machine with the CUDA toolkit, driver and nvcc
+cargo build --release --locked --features cuda
+```
+
+Set the following in a copy of books-gru.yaml, replacing its existing compute section.
+
+```yaml
+compute:
+  backend: auto
+  device_index: 0
+  cpu_threads: 4
+  fallback_cpu: true
+  mixed_precision: false
+  checkpoint: english.ckpt
+  resume: false
+  validation: examples/validation.txt
+  patience: 2
+```
+
+The backends are auto, cpu, tensor and cuda. Auto tries CUDA only in a CUDA build. For a strict hardware run, select cuda and disable fallback. Device initialization failures can fall back to native CPU. Errors after training starts stop the run. For CPU tensor tests, use the tensor build and backend. Use RAYON_NUM_THREADS to control Candle's global CPU pool. The CUDA path needs testing on your own hardware. Reduce batch size for limited device memory.
+
+A configured checkpoint is replaced after each completed epoch. Use a distinct .ckpt path per job. Set resume to true and increase epochs to the desired total to continue. Keep the same source data, validation, seed, shape, batch size, learning rate and frequency settings. Input is reread for verification. The checkpoint includes weights, Adam moments, bias correction, best validation state and training vocabulary. Shuffling derives from seed and epoch. A resumed create adds a new ensemble member when it finishes. Move an earlier completed member out first if only the resumed version should be used.
+
+With validation enabled, model export uses the best validation epoch. The validation metric is mean next-character loss over encodable words within the configured limit. Patience counts consecutive non-improving epochs. Use a separate representative text file for validation and a third source for benchmarking.
+
+### Benchmark and SDK
+
+Each evaluation line ends with the target word, without trailing punctuation. The harness evaluates words of at least four characters, simulating every nonempty proper prefix. It measures top-1 and top-5 at three characters, estimated key savings with one Tab for the first correct top suggestion, and warm prediction latency percentiles. Use at least five suggestions for top-5. Timings exclude loading. The provided evaluation is a smoke test with vocabulary and context overlap. Use unseen sentences for real accuracy estimates and keep the model and profile fixed.
+
+The Rust library exposes `industry::words::assist::Engine` with open, predict, feedback and status. See [the Rust example](examples/predict.rs). Use `cargo run --release --example predict` after training. For other languages, `industry assist words-gru.yaml serve` accepts one JSON object per line and returns one JSON response per line. Send `{"line":"open the ter"}` or `{"line":"open the ter","event":"accept","word":"terminal"}`. Close stdin to exit.
+
+```sh
+cargo test --release --locked
+cargo test --release --locked --features tensor
+python3 tests/desktop_smoke.py
+```
+
 ## Adaptive word completion with a GRU
 
 Build with Rust 1.88 or newer. The GRU uses the previous hidden state and the current character to produce the next state. Every step shares the same weights. A three-character word takes four predictions including the end marker. A ten-character word takes eleven. State resets between words.
@@ -24,9 +115,9 @@ On another machine, copy the snapshot and YAML, then run `./target/release/indus
 
 ### Adjust the GRU
 
-- Adding the `gru` block selects recurrent training. The existing `hidden` key controls state size, and `embedding_size` controls the learned character vector size. These profiles use 32 and 16 to keep CPU training manageable. Training runs on CPU without CUDA.
+- Adding the `gru` block selects recurrent training. The existing `hidden` key controls state size, and `embedding_size` controls the learned character vector size. These profiles use 32 and 16 to keep CPU training manageable. The default build runs on CPU.
 - Each epoch shuffles distinct words and updates weights with Adam and gradient clipping after each `batch_size` group. Backpropagation covers the entire word and its end marker. Each word contributes according to its count, raised to the configured power for Google Books. The reported loss is weighted training cross-entropy per predicted token, not held-out accuracy.
-- `max_word_length` counts Unicode scalar values. Longer words are excluded from training and generation. Shorter sequences need no padding. Google Books still uses English ASCII filtering.
+- `max_word_length` counts Unicode scalar values. Longer words are excluded from training and generation. The native path uses actual lengths and the tensor path masks padding. Google Books still uses English ASCII filtering.
 - Prediction averages next-character probabilities across compatible models that recognize all characters in the current prefix. The full prefix is processed again after edits. A prefix containing an unseen character has no completions. The model has no sentence context.
 - `beam_width` limits how many continuations survive each step. Larger beams search more alternatives and cost more per keystroke. `suggestions` limits returned results. With `length_normalization` enabled, the log probability of the suffix including its end marker is divided by its token count raised to 0.65.
 - Dictionary completions come first. With `allow_unknown_words: true`, a second search fills remaining slots with generated spellings, which can include nonsense. Set it to false for dictionary-only completion.

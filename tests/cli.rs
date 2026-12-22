@@ -205,3 +205,101 @@ fn gru_accepts_weighted_books_and_rejects_incompatible_models() {
     fs::write(d.join("books.yaml"), yaml.split("\ngru:").next().unwrap()).unwrap();
     invoke(d, &args, false);
 }
+
+#[test]
+fn checkpoint_resume_matches_uninterrupted_training() {
+    let root = tempfile::tempdir().unwrap();
+    let d = root.path();
+    fs::write(
+        d.join("words.txt"),
+        "first second third word fast faster last fourth world cat car learned",
+    )
+    .unwrap();
+    let profile = include_str!("../words-gru.yaml")
+        .replace("# seed: 42", "seed: 42")
+        .replace("hidden: 32", "hidden: 8");
+    let train = |epochs: usize, resume: bool| {
+        let text=format!("{}\ncompute:\n  backend: cpu\n  cpu_threads: 2\n  checkpoint: test.ckpt\n  resume: {resume}\n",profile.replace("epochs: 60",&format!("epochs: {epochs}")));
+        fs::write(d.join("words.yaml"), text).unwrap();
+        let r: Value = serde_json::from_str(&invoke(d, &["words", "create"], true)).unwrap();
+        fs::read(d.join(r["file"].as_str().unwrap())).unwrap()
+    };
+    let uninterrupted = train(4, false);
+    train(2, false);
+    assert_eq!(uninterrupted, train(4, true));
+    fs::write(d.join("words.txt"), "changed corpus").unwrap();
+    invoke(d, &["words", "create"], false);
+}
+
+#[test]
+fn assistant_context_feedback_and_rollback() {
+    let tmp = setup();
+    let d = tmp.path();
+    fs::write(d.join("words.yaml"), include_str!("../words.yaml")).unwrap();
+    fs::write(
+        d.join("words.txt"),
+        "apple apple application the there keyboard",
+    )
+    .unwrap();
+    invoke(d, &["words", "create"], true);
+    shard(
+        d,
+        "2-a.gz",
+        "the apple\t2000,342,12\nthe apple_NOUN\t2010,450,20\n",
+    );
+    shard(d, "3-a.gz", "install the application\t2000,240,20\n");
+    invoke(d, &["assist", "words.yaml", "context", "ngrams"], true);
+    let open = || industry::words::assist::Engine::open(d.join("words.yaml")).unwrap();
+    let mut e = open();
+    assert_eq!(e.predict("install the app")[0], "application");
+    assert_eq!(e.predict("eat the ")[0], "apple");
+    assert_eq!(e.predict("teh")[0], "the");
+    assert_eq!(e.predict("jeyboard")[0], "keyboard");
+    e.feedback("xy", "xylophone", industry::words::assist::Event::Manual)
+        .unwrap();
+    assert_eq!(open().predict("xy")[0], "xylophone");
+    invoke(d, &["assist", "words.yaml", "rollback"], true);
+    assert!(open().predict("xy").is_empty());
+    fs::write(
+        d.join("eval.txt"),
+        "install the application\neat the apple\n",
+    )
+    .unwrap();
+    let metrics: Value = serde_json::from_str(&invoke(
+        d,
+        &["assist", "words.yaml", "bench", "eval.txt"],
+        true,
+    ))
+    .unwrap();
+    assert_eq!(metrics["examples"], 2);
+    invoke(d, &["assist", "words.yaml", "bench", "words.txt"], false);
+}
+
+#[test]
+fn early_stopping_restores_best_and_checks_validation() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    let yaml = include_str!("../words-gru.yaml")
+        .replace("epochs: 60", "epochs: 8")
+        .replace("0.01", "1.0e-30")
+        .replace("# seed: 42", "seed: 42");
+    fs::write(d.join("words.txt"), "apple apples").unwrap();
+    fs::write(d.join("eval.txt"), "apple").unwrap();
+    let config = format!(
+        "{yaml}\ncompute:\n  checkpoint: state.ckpt\n  patience: 1\n  validation: eval.txt\n"
+    );
+    fs::write(d.join("words.yaml"), &config).unwrap();
+    let v: Value = serde_json::from_str(&invoke(d, &["words", "create"], true)).unwrap();
+    let checkpoint: Value =
+        serde_json::from_slice(&fs::read(d.join("state.ckpt")).unwrap()).unwrap();
+    assert_eq!(checkpoint["epoch"], 2);
+    let model: Value =
+        serde_json::from_slice(&fs::read(d.join(v["file"].as_str().unwrap())).unwrap()).unwrap();
+    assert_eq!(model["gru"]["weights"], checkpoint["best"]);
+    fs::write(
+        d.join("words.yaml"),
+        config.replace("eval.txt", "words.txt"),
+    )
+    .unwrap();
+    invoke(d, &["words", "create"], false);
+}

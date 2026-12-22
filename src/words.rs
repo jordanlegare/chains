@@ -1,6 +1,7 @@
 //! Character prediction from the two most recent keys. A shared network
 //! scores each successive character until the word boundary.
 use crate::snapshot;
+pub mod assist;
 mod books;
 mod gru;
 use anyhow::{ensure, Context, Result};
@@ -33,6 +34,8 @@ struct Options {
     seed: Option<u64>,
     google_books: Option<books::Settings>,
     gru: Option<gru::Settings>,
+    #[serde(default)]
+    compute: gru::Compute,
 }
 impl Options {
     fn load(path: &Path) -> Result<Self> {
@@ -40,6 +43,7 @@ impl Options {
         let root = path.parent().unwrap_or(Path::new("."));
         c.models = root.join(c.models);
         c.corpus = root.join(c.corpus);
+        c.compute.resolve(root)?;
         ensure!(
             c.epochs > 0
                 && (1..=1024).contains(&c.hidden)
@@ -133,7 +137,7 @@ impl Model {
 
     fn fit(c: &Options, words: BTreeMap<String, u64>) -> Result<Self> {
         ensure!(!words.is_empty(), "No words in corpus");
-        let seed = c.seed.unwrap_or_else(rand::random);
+        let seed = c.compute.seed(c.seed)?;
         if let Some(settings) = &c.gru {
             let mut words = words;
             words.retain(|w, _| w.chars().count() <= settings.max_word_length);
@@ -281,6 +285,7 @@ impl Model {
 }
 
 struct Predictor {
+    counts: BTreeMap<String, u64>,
     recurrent: Option<gru::Ensemble>,
     scores: BTreeMap<String, f64>,
     models: usize,
@@ -290,14 +295,20 @@ impl Predictor {
         let paths = snapshot::paths(&c.models, "words")?;
         ensure!(!paths.is_empty(), "Run words create or restore first");
         let mut scores = BTreeMap::new();
+        let mut counts = BTreeMap::new();
         let mut recurrent = c.gru.clone().map(|settings| gru::Ensemble {
             settings,
             nets: vec![],
+            cache: Default::default(),
             vocabulary: Default::default(),
         });
         for path in &paths {
             let model: Model = serde_json::from_slice(&fs::read(path)?)
                 .with_context(|| format!("Invalid {}", path.display()))?;
+            for (word, n) in &model.words {
+                let v = counts.entry(word.clone()).or_insert(0u64);
+                *v = v.saturating_add(*n);
+            }
             if let Some(ensemble) = &mut recurrent {
                 model
                     .validate_gru(c)
@@ -315,6 +326,7 @@ impl Predictor {
         }
         Ok(Self {
             scores,
+            counts,
             models: paths.len(),
             recurrent,
         })

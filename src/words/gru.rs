@@ -6,6 +6,118 @@ use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+use rayon::prelude::*;
+use std::path::{Path, PathBuf};
+#[cfg(feature = "tensor")]
+mod tensor;
+#[derive(Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(super) struct Compute {
+    backend: String,
+    device_index: usize,
+    mixed_precision: bool,
+    fallback_cpu: bool,
+    pub(super) cpu_threads: usize,
+    checkpoint: Option<PathBuf>,
+    resume: bool,
+    pub(super) validation: Option<PathBuf>,
+    patience: usize,
+}
+impl Default for Compute {
+    fn default() -> Self {
+        Self {
+            backend: "auto".into(),
+            device_index: 0,
+            mixed_precision: false,
+            fallback_cpu: true,
+            cpu_threads: 0,
+            checkpoint: None,
+            resume: false,
+            validation: None,
+            patience: 0,
+        }
+    }
+}
+#[derive(Serialize, Deserialize)]
+struct Progress {
+    validation: Vec<Vec<usize>>,
+    seed: u64,
+    epoch: usize,
+    first: Vec<f64>,
+    second: Vec<f64>,
+    a: f64,
+    b: f64,
+    weights: Vec<f64>,
+    best: Vec<f64>,
+    best_loss: f64,
+    stale: usize,
+    words: BTreeMap<String, u64>,
+    shape: (usize, usize, usize),
+    power: f64,
+    rate: f64,
+}
+impl Compute {
+    pub(super) fn resolve(&mut self, root: &Path) -> Result<()> {
+        ensure!(
+            matches!(self.backend.as_str(), "auto" | "cpu" | "tensor" | "cuda")
+                && self.cpu_threads <= 256,
+            "Invalid compute backend or thread count"
+        );
+        for path in [&mut self.checkpoint, &mut self.validation]
+            .into_iter()
+            .flatten()
+        {
+            *path = root.join(&*path);
+        }
+        if let Some(path) = &self.checkpoint {
+            ensure!(
+                path.extension().is_some_and(|x| x == "ckpt"),
+                "Checkpoint path must end in .ckpt"
+            );
+        }
+        ensure!(
+            self.patience == 0 || self.validation.is_some(),
+            "patience requires validation data"
+        );
+        Ok(())
+    }
+    fn read(&self) -> Result<Progress> {
+        Ok(serde_json::from_slice(&std::fs::read(
+            self.checkpoint
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("resume requires checkpoint"))?,
+        )?)?)
+    }
+    pub(super) fn seed(&self, seed: Option<u64>) -> Result<u64> {
+        if self.resume && seed.is_none() {
+            return Ok(self.read()?.seed);
+        }
+        Ok(seed.unwrap_or_else(rand::random))
+    }
+    #[cfg(feature = "tensor")]
+    fn device(&self) -> Result<Option<candle_core::Device>> {
+        use candle_core::Device;
+        if self.backend == "tensor" {
+            eprintln!("Candle FP32 CPU");
+            return Ok(Some(Device::Cpu));
+        }
+        if self.backend == "cpu" || (!cfg!(feature = "cuda") && self.backend == "auto") {
+            return Ok(None);
+        }
+        match Device::new_cuda(self.device_index) {
+            Ok(d) => {
+                eprintln!("Candle CUDA device {}", self.device_index);
+                Ok(Some(d))
+            }
+            Err(err) if self.fallback_cpu => {
+                eprintln!("CUDA unavailable ({err}), falling back to CPU");
+                Ok(None)
+            }
+            Err(err) => Err(err.into()),
+        }
+    }
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Settings {
@@ -242,7 +354,7 @@ impl Network {
         let mut rng = StdRng::seed_from_u64(seed);
         let mut net = Self::new(words, s.embedding_size, c.hidden, &mut rng);
         let power = c.google_books.as_ref().map_or(1., |b| b.power);
-        let mut samples: Vec<_> = words
+        let samples: Vec<_> = words
             .iter()
             .map(|(w, n)| {
                 (
@@ -256,45 +368,196 @@ impl Network {
             .map(|(ids, w)| w * (ids.len() + 1) as f64)
             .sum::<f64>();
         let mut grad = vec![0.; net.size()];
-        let mut first = grad.clone();
-        let mut second = grad.clone();
-        let (mut a, mut b) = (1., 1.);
-        for epoch in 1..=c.epochs {
-            samples.shuffle(&mut rng);
+        let cfg = &c.compute;
+        let mut state = Progress {
+            validation: vec![],
+            seed,
+            epoch: 0,
+            first: grad.clone(),
+            second: grad.clone(),
+            a: 1.,
+            b: 1.,
+            weights: net.weights.clone(),
+            best: net.weights.clone(),
+            best_loss: f64::MAX,
+            stale: 0,
+            words: words.clone(),
+            shape: (s.embedding_size, c.hidden, s.batch_size),
+            power,
+            rate: c.learning_rate,
+        };
+        let validation = if let Some(path) = &cfg.validation {
+            ensure!(
+                path.canonicalize()? != c.corpus.canonicalize()?,
+                "Use separate validation data"
+            );
+            let text = std::fs::read_to_string(path)?;
+            let data: Vec<Vec<usize>> = text
+                .split(|k| !c.accepts(k))
+                .filter(|w| !w.is_empty())
+                .filter_map(|w| {
+                    w.to_lowercase()
+                        .chars()
+                        .map(|k| net.id(k))
+                        .collect::<Option<Vec<_>>>()
+                })
+                .filter(|ids| ids.len() <= s.max_word_length)
+                .collect();
+            ensure!(!data.is_empty(), "No encodable validation words");
+            data
+        } else {
+            vec![]
+        };
+        state.validation = validation.clone();
+        if cfg.resume {
+            let old = cfg.read()?;
+            ensure!(
+                old.seed == seed
+                    && old.words == state.words
+                    && old.validation == state.validation
+                    && old.shape == state.shape
+                    && old.rate == state.rate
+                    && old.power == power
+                    && old.epoch < c.epochs
+                    && [&old.weights, &old.first, &old.second, &old.best]
+                        .iter()
+                        .all(|a| a.len() == net.size()),
+                "Incompatible checkpoint or epoch limit reached"
+            );
+            net.weights.clone_from(&old.weights);
+            state = old;
+        }
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(cfg.cpu_threads)
+            .build()?;
+        #[cfg(feature = "tensor")]
+        let device = cfg.device()?;
+        #[cfg(not(feature = "tensor"))]
+        ensure!(
+            matches!(cfg.backend.as_str(), "cpu" | "auto") || cfg.fallback_cpu,
+            "Build with --features cuda or tensor for the requested backend"
+        );
+        #[cfg(not(feature = "tensor"))]
+        if matches!(cfg.backend.as_str(), "cuda" | "tensor") {
+            eprintln!("Requested backend not compiled. Falling back to CPU.");
+        }
+        eprintln!(
+            "Training on {} CPU threads unless tensor device selected",
+            pool.current_num_threads()
+        );
+        let mut order: Vec<_> = (0..samples.len()).collect();
+        for epoch in state.epoch + 1..=c.epochs {
+            for (i, j) in order.iter_mut().enumerate() {
+                *j = i;
+            }
+            order.shuffle(&mut StdRng::seed_from_u64(seed.wrapping_add(epoch as u64)));
             let mut loss = 0.;
-            for batch in samples.chunks(s.batch_size) {
+            for ids in order.chunks(s.batch_size) {
+                let batch: Vec<_> = ids.iter().map(|i| samples[*i].clone()).collect();
                 grad.fill(0.);
-                for (ids, w) in batch {
-                    loss += net.accumulate(ids, *w, &mut grad);
+                #[cfg(feature = "tensor")]
+                let accelerated = if let Some(dev) = &device {
+                    loss += tensor::gradient(
+                        &net,
+                        &batch,
+                        dev,
+                        cfg.mixed_precision && dev.is_cuda(),
+                        &mut grad,
+                    )?;
+                    true
+                } else {
+                    false
+                };
+                #[cfg(not(feature = "tensor"))]
+                let accelerated = false;
+                if !accelerated {
+                    let chunk = batch.len().div_ceil(pool.current_num_threads()).max(8);
+                    let parts: Vec<_> = pool.install(|| {
+                        batch
+                            .par_chunks(chunk)
+                            .map(|rows| {
+                                let mut g = vec![0.; net.size()];
+                                let l: f64 = rows
+                                    .iter()
+                                    .map(|(ids, w)| net.accumulate(ids, *w, &mut g))
+                                    .sum();
+                                (l, g)
+                            })
+                            .collect()
+                    });
+                    for (l, g) in parts {
+                        loss += l;
+                        for (d, x) in grad.iter_mut().zip(g) {
+                            *d += x;
+                        }
+                    }
                 }
-                // Global normalization keeps count weighting even for singleton batches.
                 let denom = mass * batch.len() as f64 / samples.len() as f64;
                 let scale = 1. / denom.max(dot(&grad, &grad).sqrt() / 5.);
-                a *= 0.9;
-                b *= 0.999;
+                state.a *= 0.9;
+                state.b *= 0.999;
                 for (i, v) in net.weights.iter_mut().enumerate() {
                     let d = grad[i] * scale;
-                    first[i] = 0.9 * first[i] + 0.1 * d;
-                    second[i] = 0.999 * second[i] + 0.001 * d * d;
-                    *v -= c.learning_rate * (first[i] / (1. - a))
-                        / ((second[i] / (1. - b)).sqrt() + 1e-8);
+                    state.first[i] = 0.9 * state.first[i] + 0.1 * d;
+                    state.second[i] = 0.999 * state.second[i] + 0.001 * d * d;
+                    *v -= c.learning_rate * (state.first[i] / (1. - state.a))
+                        / ((state.second[i] / (1. - state.b)).sqrt() + 1e-8);
                 }
             }
             ensure!(
                 loss.is_finite() && net.weights.iter().all(|x| x.is_finite()),
                 "GRU diverged at epoch {epoch}"
             );
+            state.epoch = epoch;
             eprintln!(
                 "GRU epoch {epoch}/{}  weighted loss {:.5}",
                 c.epochs,
                 loss / mass
             );
+            if !validation.is_empty() {
+                let mut sum = 0.;
+                let mut n = 0;
+                for ids in &validation {
+                    let mut h = vec![0.; net.h];
+                    let mut token = 0;
+                    for label in ids.iter().copied().chain([0]) {
+                        h = net.step(&h, token).state;
+                        sum -= net.log_probs(&h)[label];
+                        token = label;
+                        n += 1;
+                    }
+                }
+                let metric = sum / n as f64;
+                eprintln!("validation loss {metric:.5}");
+                if metric < state.best_loss {
+                    state.best_loss = metric;
+                    state.best.clone_from(&net.weights);
+                    state.stale = 0;
+                } else {
+                    state.stale += 1;
+                }
+            }
+            if let Some(path) = &cfg.checkpoint {
+                state.weights.clone_from(&net.weights);
+                let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+                serde_json::to_writer(&mut tmp, &state)?;
+                tmp.as_file().sync_all()?;
+                tmp.persist(path)?;
+            }
+            if cfg.patience > 0 && state.stale >= cfg.patience {
+                break;
+            }
+        }
+        if !validation.is_empty() {
+            net.weights = state.best;
         }
         Ok(net)
     }
 }
 
+type States = Vec<Option<Vec<f64>>>;
 pub(super) struct Ensemble {
+    pub(super) cache: std::cell::RefCell<(String, States)>,
     pub(super) settings: Settings,
     pub(super) nets: Vec<Network>,
     pub(super) vocabulary: BTreeSet<String>,
@@ -321,20 +584,27 @@ impl Ensemble {
         }
         results
     }
-    fn search(&self, key: &str, limit: usize, novel: bool) -> Vec<String> {
+    pub(super) fn search(&self, key: &str, limit: usize, novel: bool) -> Vec<String> {
         let s = &self.settings;
         let len = key.chars().count();
         if len == 0 || len > s.max_word_length {
             return vec![];
         }
-        let mut states: Vec<_> = self
-            .nets
-            .iter()
-            .map(|net| Some(net.step(&vec![0.; net.h], 0).state))
-            .collect();
-        for ch in key.chars() {
-            states = self.advance(&states, ch);
+        let mut cached = self.cache.borrow_mut();
+        if cached.1.is_empty() || !key.starts_with(&cached.0) {
+            cached.0.clear();
+            cached.1 = self
+                .nets
+                .iter()
+                .map(|net| Some(net.step(&vec![0.; net.h], 0).state))
+                .collect();
         }
+        for ch in key[cached.0.len()..].chars() {
+            cached.1 = self.advance(&cached.1, ch);
+        }
+        cached.0 = key.into();
+        let states = cached.1.clone();
+        drop(cached);
         let mut active = vec![Beam {
             word: key.into(),
             states,
@@ -389,6 +659,20 @@ impl Ensemble {
                 break;
             }
             next.sort_by(|a, b| b.0.total_cmp(&a.0));
+            // Future log probabilities cannot increase. Bound even the most
+            // favorable length normalization before extending another beam.
+            if finished.len() >= limit && limit > 0 {
+                finished.sort_by(|a, b| b.0.total_cmp(&a.0));
+                finished.truncate(limit);
+                let max_norm = if s.length_normalization {
+                    ((s.max_word_length - len + 1) as f64).powf(0.65)
+                } else {
+                    1.
+                };
+                if next[0].0 / max_norm < finished[limit - 1].0 {
+                    break;
+                }
+            }
             active = next
                 .into_iter()
                 .take(s.beam_width)

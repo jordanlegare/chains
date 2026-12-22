@@ -4,3 +4,6 @@
 /private*.txt
 /ngrams/
 *.chains
+*.ckpt
+__pycache__/
+/context-shards/
