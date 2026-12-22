@@ -54,9 +54,15 @@ Google Books gzip decoding runs across shards with Rayon. The default native tra
 
 ```sh
 cargo build --release --locked --features tensor
-# On an NVIDIA development machine with the CUDA toolkit, driver and nvcc
-cargo build --release --locked --features cuda
+# Linux with an NVIDIA driver and CUDA Toolkit 12.9
+bash scripts/build-cuda.sh
 ```
+
+The Linux helper selects /usr/local/cuda-12.9 for this build, even if another nvcc comes first in your shell. For another installation location use `CHAINS_CUDA_ROOT=/path/to/cuda-12.9 bash scripts/build-cuda.sh`. The locked cudarc 0.16.6 rejects CUDA 13.5.
+
+If nvcc reports an incompatible exception specification for sinpi or cospi with newer glibc headers, the helper copies the toolkit headers to a private temporary directory. It adds noexcept to the four conflicting declarations in the copy, repeats the compiler check and passes the temporary include path to Candle via NVCC_PREPEND_FLAGS. The helper removes the copy on exit. It leaves the system and Cargo registry unchanged. Other compiler errors stop the build and print the probe output.
+
+Use the helper for subsequent CUDA builds as well. On a compatible system the underlying command is `cargo build --release --locked --features cuda`. For a machine with multiple toolkits, select the matching runtime when launching training with `LD_LIBRARY_PATH="/usr/local/cuda-12.9/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./target/release/industry words create books-gru.yaml`.
 
 Set the following in a copy of books-gru.yaml, replacing its existing compute section.
 
