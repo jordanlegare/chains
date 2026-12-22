@@ -1,0 +1,8 @@
+parameters: [a, b, c, d, e, f]
+epochs: 600
+learning_rate: 0.01
+hidden: 8
+csv: example.csv
+target: score
+models: models
+inputs: {a: 0.8, b: 0.6, c: 0.9, d: 0.7, e: 0.3, f: 0.5}
