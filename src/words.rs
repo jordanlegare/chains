@@ -66,11 +66,20 @@ impl Options {
     fn accepts(&self, k: char) -> bool {
         k.is_alphanumeric() || self.extra.contains(k)
     }
-    fn create(&self) -> Result<()> {
-        let model = if let Some(settings) = &self.google_books {
-            Model::fit(self, settings.read(self)?)?
+    fn prepare(&self) -> Result<gru::Backend> {
+        if self.gru.is_some() {
+            self.compute.prepare()
         } else {
-            Model::train(self, &fs::read_to_string(&self.corpus)?)?
+            Ok(gru::Backend::Native)
+        }
+    }
+    fn create(&self) -> Result<()> {
+        let backend = self.prepare()?;
+        eprintln!("Selected word training backend: {}", backend.name());
+        let model = if let Some(settings) = &self.google_books {
+            Model::fit(self, settings.read(self)?, backend)?
+        } else {
+            Model::train(self, &fs::read_to_string(&self.corpus)?, backend)?
         };
         fs::create_dir_all(&self.models)?;
         let path = self
@@ -127,15 +136,15 @@ fn softmax_logits(h: &[f64], output: &BTreeMap<char, Vec<f64>>) -> Vec<f64> {
 }
 
 impl Model {
-    fn train(c: &Options, text: &str) -> Result<Self> {
+    fn train(c: &Options, text: &str, backend: gru::Backend) -> Result<Self> {
         let mut words = BTreeMap::new();
         for token in text.split(|k| !c.accepts(k)).filter(|s| !s.is_empty()) {
             *words.entry(token.to_lowercase()).or_insert(0u64) += 1;
         }
-        Self::fit(c, words)
+        Self::fit(c, words, backend)
     }
 
-    fn fit(c: &Options, words: BTreeMap<String, u64>) -> Result<Self> {
+    fn fit(c: &Options, words: BTreeMap<String, u64>, backend: gru::Backend) -> Result<Self> {
         ensure!(!words.is_empty(), "No words in corpus");
         let seed = c.compute.seed(c.seed)?;
         if let Some(settings) = &c.gru {
@@ -145,7 +154,7 @@ impl Model {
                 !words.is_empty(),
                 "No training words within max_word_length"
             );
-            let net = gru::Network::train(c, settings, &words, seed)?;
+            let net = gru::Network::train(c, settings, &words, seed, backend)?;
             return Ok(Self {
                 version: 2,
                 gru: Some(net),
@@ -414,12 +423,12 @@ fn live(c: &Options, p: &Predictor) -> Result<()> {
 }
 
 pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
-    let usage="Usage: industry words create [words.yaml] | run [words.yaml] | predict <prefix> [words.yaml] | save|restore FILE [words.yaml]";
+    let usage="Usage: industry words create|check [words.yaml] | run [words.yaml] | predict <prefix> [words.yaml] | save|restore FILE [words.yaml]";
     let action = args.next().context(usage)?;
     ensure!(
         matches!(
             action.as_str(),
-            "create" | "run" | "predict" | "save" | "restore"
+            "create" | "check" | "run" | "predict" | "save" | "restore"
         ),
         "{usage}"
     );
@@ -431,6 +440,12 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
     let path = args.next().unwrap_or_else(|| "words.yaml".into());
     ensure!(args.next().is_none(), "{usage}");
     let c = Options::load(Path::new(&path))?;
+    if action == "check" {
+        ensure!(c.gru.is_some(), "Use a GRU profile such as books-gru.yaml");
+        let backend = c.prepare()?;
+        println!("{}", json!({"backend":backend.name(),"ready":true}));
+        return Ok(());
+    }
     if action == "create" {
         return c.create();
     }
@@ -495,9 +510,9 @@ mod tests {
         let (_dir, mut c) = setup();
         let text = "cat cat cat cat car car cap";
         c.epochs = 1;
-        let before = Model::train(&c, text).unwrap();
+        let before = Model::train(&c, text, gru::Backend::Native).unwrap();
         c.epochs = 80;
-        let after = Model::train(&c, text).unwrap();
+        let after = Model::train(&c, text, gru::Backend::Native).unwrap();
         let prob = |m: &Model| {
             let h: Vec<_> = m.pairs["ca"].iter().map(|x| x.tanh()).collect();
             let idx = m.output.keys().position(|k| *k == 't').unwrap();
@@ -542,8 +557,8 @@ mod tests {
     #[test]
     fn rejects_empty_corpus_and_different_token_rules() {
         let (_dir, mut c) = setup();
-        assert!(Model::train(&c, "  !? ").is_err());
-        let m = Model::train(&c, "hello").unwrap();
+        assert!(Model::train(&c, "  !? ", gru::Backend::Native).is_err());
+        let m = Model::train(&c, "hello", gru::Backend::Native).unwrap();
         c.extra.push('+');
         assert!(m.scores(&c).is_err());
     }

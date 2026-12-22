@@ -303,3 +303,42 @@ fn early_stopping_restores_best_and_checks_validation() {
     .unwrap();
     invoke(d, &["words", "create"], false);
 }
+
+#[test]
+fn check_needs_no_corpus_and_creates_no_models() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    let yaml = include_str!("../books-gru.yaml").replace("backend: auto", "backend: cpu");
+    fs::write(d.join("books.yaml"), &yaml).unwrap();
+    let check = ["words", "check", "books.yaml"];
+    let result: Value = serde_json::from_str(&invoke(d, &check, true)).unwrap();
+    assert_eq!(result["backend"], "cpu");
+    if !cfg!(feature = "cuda") {
+        fs::write(
+            d.join("books.yaml"),
+            yaml.replace("backend: cpu", "backend: cuda")
+                .replace("fallback_cpu: true", "fallback_cpu: false"),
+        )
+        .unwrap();
+        invoke(d, &check, false);
+        let r = Command::new(env!("CARGO_BIN_EXE_industry"))
+            .current_dir(d)
+            .args(["words", "create", "books.yaml"])
+            .output()
+            .unwrap();
+        assert!(!r.status.success());
+        assert!(String::from_utf8(r.stderr)
+            .unwrap()
+            .contains("not compiled"));
+    }
+    if cfg!(feature = "tensor") {
+        fs::write(
+            d.join("books.yaml"),
+            yaml.replace("backend: cpu", "backend: tensor"),
+        )
+        .unwrap();
+        let result: Value = serde_json::from_str(&invoke(d, &check, true)).unwrap();
+        assert_eq!(result["backend"], "tensor");
+    }
+    assert!(!d.join("word-models").exists());
+}

@@ -79,7 +79,18 @@ compute:
   patience: 2
 ```
 
-The backends are auto, cpu, tensor and cuda. Auto tries CUDA only in a CUDA build. For a strict hardware run, select cuda and disable fallback. Device initialization failures can fall back to native CPU. Errors after training starts stop the run. For CPU tensor tests, use the tensor build and backend. Use RAYON_NUM_THREADS to control Candle's global CPU pool. The CUDA path needs testing on your own hardware. Reduce batch size for limited device memory.
+The backends are auto, cpu, tensor and cuda. Auto tries CUDA only in a CUDA build. For a strict hardware run, select cuda and disable fallback. Device initialization and kernel preflight failures can fall back to native CPU. Errors after training starts stop the run. For CPU tensor tests, use the tensor build and backend. Use RAYON_NUM_THREADS to control Candle's global CPU pool. The CUDA path needs testing on your own hardware. Reduce batch size for limited device memory.
+
+#### Check the GPU before importing a corpus
+
+```sh
+nvidia-smi --query-gpu=name,driver_version --format=csv
+./target/release/industry words check books-gru.yaml
+```
+
+For a strict check set `backend: cuda` and `fallback_cpu: false` inside the existing compute block. Look for `"backend":"cuda"`. A CPU result means the CPU was selected. The check uses a synthetic GRU batch with the selected tensor backend and reads gradients back to the host. It does not open the corpus or write models. Native CPU selection only checks configuration. Create also performs this check before opening the corpus and reuses the selected device. A successful small probe cannot guarantee sufficient memory for your full batch.
+
+If you see `CUDA_ERROR_UNSUPPORTED_PTX_VERSION`, check the **loaded NVIDIA driver**. A CUDA device may open successfully before the driver attempts to compile embedded PTX. For the CUDA 12.9 Update 1 build, use a Linux driver at least 575.57.08 or a newer compatible branch. Alternatively, rebuild with a toolkit supported by the loaded driver. Merely changing PATH cannot change the PTX embedded in an existing binary. See [NVIDIA release notes](https://docs.nvidia.com/cuda/archive/12.9.1/cuda-toolkit-release-notes/index.html) and [PTX compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html).
 
 A configured checkpoint is replaced after each completed epoch. Use a distinct .ckpt path per job. Set resume to true and increase epochs to the desired total to continue. Keep the same source data, validation, seed, shape, batch size, learning rate and frequency settings. Input is reread for verification. The checkpoint includes weights, Adam moments, bias correction, best validation state and training vocabulary. Shuffling derives from seed and epoch. A resumed create adds a new ensemble member when it finishes. Move an earlier completed member out first if only the resumed version should be used.
 

@@ -94,27 +94,95 @@ impl Compute {
         }
         Ok(seed.unwrap_or_else(rand::random))
     }
+    pub(super) fn prepare(&self) -> Result<Backend> {
+        if self.backend == "cpu" || (self.backend == "auto" && !cfg!(feature = "cuda")) {
+            return Ok(Backend::Native);
+        }
+        self.resolve_attempt(self.probe())
+    }
+
+    fn resolve_attempt(&self, attempt: Result<Backend>) -> Result<Backend> {
+        match attempt {
+            Ok(backend) => Ok(backend),
+            Err(err) => {
+                let problem = diagnose(err);
+                if !self.fallback_cpu {
+                    return Err(problem);
+                }
+                eprintln!("{} preflight failed: {problem:#}. Falling back to native CPU before ingestion.",self.backend);
+                Ok(Backend::Native)
+            }
+        }
+    }
+
+    #[cfg(not(feature = "tensor"))]
+    fn probe(&self) -> Result<Backend> {
+        anyhow::bail!("Requested {} backend is not compiled. Use bash scripts/build-cuda.sh for CUDA or --features tensor for Candle CPU",self.backend)
+    }
+
     #[cfg(feature = "tensor")]
-    fn device(&self) -> Result<Option<candle_core::Device>> {
+    fn probe(&self) -> Result<Backend> {
         use candle_core::Device;
-        if self.backend == "tensor" {
-            eprintln!("Candle FP32 CPU");
-            return Ok(Some(Device::Cpu));
+        let device = if self.backend == "tensor" {
+            Device::Cpu
+        } else {
+            ensure!(
+                cfg!(feature = "cuda"),
+                "CUDA is not compiled. Use bash scripts/build-cuda.sh"
+            );
+            Device::new_cuda(self.device_index)?
+        };
+        // Device creation alone does not load Candle's PTX. Exercise the actual
+        // forward and backward paths, including the host readback, before I/O.
+        let net = Network::new(
+            &BTreeMap::from([("aba".into(), 1)]),
+            8,
+            8,
+            &mut StdRng::seed_from_u64(42),
+        );
+        let mut gradient = vec![0.; net.size()];
+        let loss = tensor::gradient(
+            &net,
+            &[(vec![1, 2, 1], 1.), (vec![2], 1.)],
+            &device,
+            self.mixed_precision && device.is_cuda(),
+            &mut gradient,
+        )?;
+        ensure!(
+            loss.is_finite()
+                && loss > 0.
+                && gradient.iter().all(|v| v.is_finite())
+                && gradient.iter().any(|v| *v != 0.),
+            "GRU preflight returned invalid loss or gradients"
+        );
+        Ok(Backend::Candle(device))
+    }
+}
+
+pub(super) enum Backend {
+    Native,
+    #[cfg(feature = "tensor")]
+    Candle(candle_core::Device),
+}
+impl Backend {
+    pub(super) fn name(&self) -> &'static str {
+        match self {
+            Self::Native => "cpu",
+            #[cfg(feature = "tensor")]
+            Self::Candle(device) if device.is_cuda() => "cuda",
+            #[cfg(feature = "tensor")]
+            Self::Candle(_) => "tensor",
         }
-        if self.backend == "cpu" || (!cfg!(feature = "cuda") && self.backend == "auto") {
-            return Ok(None);
-        }
-        match Device::new_cuda(self.device_index) {
-            Ok(d) => {
-                eprintln!("Candle CUDA device {}", self.device_index);
-                Ok(Some(d))
-            }
-            Err(err) if self.fallback_cpu => {
-                eprintln!("CUDA unavailable ({err}), falling back to CPU");
-                Ok(None)
-            }
-            Err(err) => Err(err.into()),
-        }
+    }
+}
+
+fn diagnose(err: anyhow::Error) -> anyhow::Error {
+    let text = format!("{err:#}");
+    if text.contains("CUDA_ERROR_UNSUPPORTED_PTX_VERSION") || text.contains("unsupported toolchain")
+    {
+        err.context("CUDA PTX rejected by the loaded NVIDIA driver. Check nvidia-smi. For CUDA 12.9 Update 1 use Linux driver 575.57.08 or newer, or rebuild with a toolkit supported by your driver")
+    } else {
+        err
     }
 }
 
@@ -350,6 +418,7 @@ impl Network {
         s: &Settings,
         words: &BTreeMap<String, u64>,
         seed: u64,
+        backend: Backend,
     ) -> Result<Self> {
         let mut rng = StdRng::seed_from_u64(seed);
         let mut net = Self::new(words, s.embedding_size, c.hidden, &mut rng);
@@ -430,21 +499,9 @@ impl Network {
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(cfg.cpu_threads)
             .build()?;
-        #[cfg(feature = "tensor")]
-        let device = cfg.device()?;
-        #[cfg(not(feature = "tensor"))]
-        ensure!(
-            matches!(cfg.backend.as_str(), "cpu" | "auto") || cfg.fallback_cpu,
-            "Build with --features cuda or tensor for the requested backend"
-        );
-        #[cfg(not(feature = "tensor"))]
-        if matches!(cfg.backend.as_str(), "cuda" | "tensor") {
-            eprintln!("Requested backend not compiled. Falling back to CPU.");
+        if matches!(backend, Backend::Native) {
+            eprintln!("Training on {} CPU threads", pool.current_num_threads());
         }
-        eprintln!(
-            "Training on {} CPU threads unless tensor device selected",
-            pool.current_num_threads()
-        );
         let mut order: Vec<_> = (0..samples.len()).collect();
         for epoch in state.epoch + 1..=c.epochs {
             for (i, j) in order.iter_mut().enumerate() {
@@ -456,14 +513,15 @@ impl Network {
                 let batch: Vec<_> = ids.iter().map(|i| samples[*i].clone()).collect();
                 grad.fill(0.);
                 #[cfg(feature = "tensor")]
-                let accelerated = if let Some(dev) = &device {
+                let accelerated = if let Backend::Candle(dev) = &backend {
                     loss += tensor::gradient(
                         &net,
                         &batch,
                         dev,
                         cfg.mixed_precision && dev.is_cuda(),
                         &mut grad,
-                    )?;
+                    )
+                    .map_err(diagnose)?;
                     true
                 } else {
                     false
@@ -712,5 +770,23 @@ mod tests {
             net.weights[i] = w;
             assert!((d - (hi - lo) / 2e-5).abs() < 1e-7, "gradient {i}");
         }
+    }
+}
+
+#[cfg(test)]
+mod preflight_tests {
+    use super::*;
+    #[test]
+    fn unsupported_ptx_respects_fallback() {
+        let error = || anyhow::anyhow!("DriverError(CUDA_ERROR_UNSUPPORTED_PTX_VERSION)");
+        let mut cfg = Compute {
+            backend: "cuda".into(),
+            fallback_cpu: false,
+            ..Compute::default()
+        };
+        let problem = cfg.resolve_attempt(Err(error())).err().unwrap();
+        assert!(format!("{problem:#}").contains("575.57.08"));
+        cfg.fallback_cpu = true;
+        assert_eq!(cfg.resolve_attempt(Err(error())).unwrap().name(), "cpu");
     }
 }
