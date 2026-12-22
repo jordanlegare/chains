@@ -1,6 +1,37 @@
 # Chains
 
-## Live word completion
+## Adaptive word completion with a GRU
+
+Build with Rust 1.88 or newer. The GRU uses the previous hidden state and the current character to produce the next state. Every step shares the same weights. A three-character word takes four predictions including the end marker. A ten-character word takes eleven. State resets between words.
+
+```sh
+cargo build --release --locked
+./target/release/industry words create words-gru.yaml
+./target/release/industry words predict hel words-gru.yaml
+./target/release/industry words run words-gru.yaml
+```
+
+For Google Books, put the English 2020 shards in ngrams/ and use the Books profile for every command.
+
+```sh
+./target/release/industry words create books-gru.yaml
+./target/release/industry words save english-gru.chains books-gru.yaml
+./target/release/industry words predict comp books-gru.yaml
+./target/release/industry words run books-gru.yaml
+```
+
+On another machine, copy the snapshot and YAML, then run `./target/release/industry words restore english-gru.chains books-gru.yaml` before prediction. No corpus is needed for restore. GRU models use format version 2 and their own directories. Existing version 1 models still run with words.yaml or books.yaml. To switch architectures train a fresh model. Keep the model types in separate directories.
+
+### Adjust the GRU
+
+- Adding the `gru` block selects recurrent training. The existing `hidden` key controls state size, and `embedding_size` controls the learned character vector size. These profiles use 32 and 16 to keep CPU training manageable. Training runs on CPU without CUDA.
+- Each epoch shuffles distinct words and updates weights with Adam and gradient clipping after each `batch_size` group. Backpropagation covers the entire word and its end marker. Each word contributes according to its count, raised to the configured power for Google Books. The reported loss is weighted training cross-entropy per predicted token, not held-out accuracy.
+- `max_word_length` counts Unicode scalar values. Longer words are excluded from training and generation. Shorter sequences need no padding. Google Books still uses English ASCII filtering.
+- Prediction averages next-character probabilities across compatible models that recognize all characters in the current prefix. The full prefix is processed again after edits. A prefix containing an unseen character has no completions. The model has no sentence context.
+- `beam_width` limits how many continuations survive each step. Larger beams search more alternatives and cost more per keystroke. `suggestions` limits returned results. With `length_normalization` enabled, the log probability of the suffix including its end marker is divided by its token count raised to 0.65.
+- Dictionary completions come first. With `allow_unknown_words: true`, a second search fills remaining slots with generated spellings, which can include nonsense. Set it to false for dictionary-only completion.
+
+## Two-character word completion (original profiles)
 
 Build with Rust 1.88 or newer, then train on the included English and French sample vocabulary and start typing in the terminal.
 
@@ -28,7 +59,7 @@ In `chain`, the previous and current characters `ch` help predict `a`, then `ha`
 
 At startup, the program scores each vocabulary word by the geometric mean of its frequency and the product of its neural transition probabilities, including the end marker. It normalizes scores per model and combines them with equal weight. While typing it filters these cached scores by the entire current prefix, ignoring case. Only words seen during training can appear. An unknown prefix gives an empty list. Previous words in the sentence are not used.
 
-## Train with Google Books English 1-grams
+## Train with Google Books English 1-grams (original profile)
 
 Place the downloaded [2020 English unigrams](https://storage.googleapis.com/books/ngrams/books/20200217/eng/eng-1-ngrams_exports.html) under `ngrams/` beside `books.yaml`. For the complete dataset use shards 00000 through 00023. A subset is allowed. The program prints each file it reads, so check that it sees all 24 before relying on full coverage.
 
@@ -43,7 +74,7 @@ cargo build --release --locked
 - The English profile keeps ASCII letters with internal apostrophes or hyphens, up to 48 bytes. It skips numbers, tagged copies such as `book_NOUN`, and accented words. Use the standard text profile for multilingual data.
 - By default, training adds match counts from 1980 through 2019 inclusive, combines case variants across shards, removes totals below 100 and selects up to 100,000 words. Adjust `from_year`, `to_year`, `min_count` and `max_words` in books.yaml. Numeric metadata never enters the vocabulary.
 - Input streams through 64 temporary disk partitions. Allow space for filtered word/count pairs in your system temporary directory. On Linux, set `TMPDIR` to a large writable disk if needed. Peak ingestion memory depends on the largest partition and vocabulary limit. Inference holds the selected vocabulary in memory.
-- For each two-character context, the trainer sums count raised to `power` for each observed next character, then normalizes the distribution. Each epoch performs one cross-entropy update per context in shuffled order. The default 0.75 softens very high counts. Set it to 1 for raw counts. Plain text training also uses grouped updates with power 1. Ranking keeps original word counts. Training cost per epoch depends on distinct contexts and alphabet size rather than total occurrences.
+- For each two-character context, the trainer sums count raised to `power` for each observed next character, then normalizes the distribution. Each epoch performs one cross-entropy update per context in shuffled order. The default 0.75 softens very high counts. Set it to 1 for raw counts. The original plain text profile also uses grouped updates with power 1. Ranking keeps original word counts. Training cost per epoch depends on distinct contexts and alphabet size rather than total occurrences.
 
 ## Save and restore from the CLI
 

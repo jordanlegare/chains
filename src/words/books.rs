@@ -29,7 +29,7 @@ impl Settings {
         let word = fields.next().unwrap();
         // English profile: exclude POS-tagged copies, numbers and OCR debris.
         if word.is_empty()
-            || word.len() > 48
+            || word.len() > c.gru.as_ref().map_or(48, |s| s.max_word_length)
             || word.contains('_')
             || !word.starts_with(|k: char| k.is_ascii_alphabetic())
             || !word.ends_with(|k: char| k.is_ascii_alphabetic())

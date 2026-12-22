@@ -127,3 +127,81 @@ fn numeric_predictions_survive_restore() {
     invoke(d, &["restore", "backup.chains"], true);
     assert_eq!(before, invoke(d, &["run", "--trace"], true));
 }
+
+#[test]
+fn gru_learns_prefix_context_and_restores_across_processes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    let yaml = include_str!("../words-gru.yaml")
+        .replace("hidden: 32", "hidden: 16")
+        .replace("epochs: 60", "epochs: 120")
+        .replace("batch_size: 16", "batch_size: 3")
+        .replace("length: 128", "length: 12")
+        .replace("# seed: 42", "seed: 42");
+    fs::write(d.join("words.yaml"), &yaml).unwrap();
+    fs::write(
+        d.join("words.txt"),
+        "axyk axym bxyk bxym axyk axyk axyk bxym bxym bxym é école internationalization",
+    )
+    .unwrap();
+    for _ in 0..2 {
+        let result: Value = serde_json::from_str(&invoke(d, &["words", "create"], true)).unwrap();
+        assert_eq!(result["vocabulary"], 6);
+    }
+    let predict = |key: &str| -> Value {
+        serde_json::from_str(&invoke(d, &["words", "predict", key], true)).unwrap()
+    };
+    let before = predict("axy");
+    assert_eq!(before["models"], 2);
+    assert_eq!(before["suggestions"][0], "axyk");
+    assert_eq!(predict("bxy")["suggestions"][0], "bxym");
+    assert_eq!(predict("Éc")["suggestions"][0], "école");
+    assert_eq!(
+        predict("aaaaaaaaaaaaa")["suggestions"],
+        serde_json::json!([])
+    );
+    let novel = predict("aa");
+    let generated = novel["suggestions"].as_array().unwrap();
+    assert!(!generated.is_empty());
+    for suggestion in generated {
+        let w = suggestion.as_str().unwrap();
+        assert!(w.starts_with("aa") && (3..=12).contains(&w.chars().count()));
+    }
+    invoke(d, &["words", "save", "gru.chains"], true);
+    fs::remove_dir_all(d.join("word-models")).unwrap();
+    fs::remove_file(d.join("words.txt")).unwrap();
+    invoke(d, &["words", "restore", "gru.chains"], true);
+    assert_eq!(predict("axy"), before);
+    assert_eq!(predict("aa"), novel);
+    fs::write(
+        d.join("words.yaml"),
+        yaml.replace("allow_unknown_words: true", "allow_unknown_words: false"),
+    )
+    .unwrap();
+    assert_eq!(predict("aa")["suggestions"], serde_json::json!([]));
+    assert_eq!(
+        predict("axy")["suggestions"],
+        serde_json::json!(["axyk", "axym"])
+    );
+}
+
+#[test]
+fn gru_accepts_weighted_books_and_rejects_incompatible_models() {
+    let tmp = setup();
+    let d = tmp.path();
+    shard(
+        d,
+        "1-a.gz",
+        "Thing\t2009,5000000000,12\nThink\t2010,125,12\n",
+    );
+    let yaml = include_str!("../books-gru.yaml")
+        .replace("length: 128", "length: 5")
+        .replace("allow_unknown_words: true", "allow_unknown_words: false");
+    fs::write(d.join("books.yaml"), &yaml).unwrap();
+    invoke(d, &["words", "create", "books.yaml"], true);
+    let args = ["words", "predict", "thi", "books.yaml"];
+    let output: Value = serde_json::from_str(&invoke(d, &args, true)).unwrap();
+    assert_eq!(output["suggestions"].as_array().unwrap().len(), 2);
+    fs::write(d.join("books.yaml"), yaml.split("\ngru:").next().unwrap()).unwrap();
+    invoke(d, &args, false);
+}

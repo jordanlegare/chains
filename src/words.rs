@@ -2,6 +2,7 @@
 //! scores each successive character until the word boundary.
 use crate::snapshot;
 mod books;
+mod gru;
 use anyhow::{ensure, Context, Result};
 use crossterm::{
     cursor::MoveTo,
@@ -31,6 +32,7 @@ struct Options {
     extra: String,
     seed: Option<u64>,
     google_books: Option<books::Settings>,
+    gru: Option<gru::Settings>,
 }
 impl Options {
     fn load(path: &Path) -> Result<Self> {
@@ -52,6 +54,9 @@ impl Options {
                 .any(|ch| ch.is_control() || ch.is_whitespace()),
             "Invalid extra characters"
         );
+        if let Some(s) = &c.gru {
+            s.check()?;
+        }
         Ok(c)
     }
     fn accepts(&self, k: char) -> bool {
@@ -93,6 +98,8 @@ fn steps(word: &str) -> impl Iterator<Item = (String, char)> + '_ {
 #[derive(Serialize, Deserialize)]
 struct Model {
     version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gru: Option<gru::Network>,
     extra: String,
     seed: u64,
     hidden: usize,
@@ -127,6 +134,25 @@ impl Model {
     fn fit(c: &Options, words: BTreeMap<String, u64>) -> Result<Self> {
         ensure!(!words.is_empty(), "No words in corpus");
         let seed = c.seed.unwrap_or_else(rand::random);
+        if let Some(settings) = &c.gru {
+            let mut words = words;
+            words.retain(|w, _| w.chars().count() <= settings.max_word_length);
+            ensure!(
+                !words.is_empty(),
+                "No training words within max_word_length"
+            );
+            let net = gru::Network::train(c, settings, &words, seed)?;
+            return Ok(Self {
+                version: 2,
+                gru: Some(net),
+                extra: c.extra.clone(),
+                seed,
+                hidden: c.hidden,
+                words,
+                pairs: BTreeMap::new(),
+                output: BTreeMap::new(),
+            });
+        }
         let mut rng = StdRng::seed_from_u64(seed);
         let mut init = || {
             (0..c.hidden)
@@ -183,6 +209,7 @@ impl Model {
         );
         Ok(Self {
             version: 1,
+            gru: None,
             extra: c.extra.clone(),
             hidden: c.hidden,
             seed,
@@ -192,9 +219,21 @@ impl Model {
         })
     }
 
+    fn validate_gru(&self, c: &Options) -> Result<()> {
+        ensure!(
+            self.version == 2
+                && self.extra == c.extra
+                && self.output.is_empty()
+                && self.pairs.is_empty(),
+            "Expected a GRU model with matching token rules. Use a separate models directory"
+        );
+        self.gru.as_ref().context("Missing GRU")?.validate(self)
+    }
+
     fn scores(&self, c: &Options) -> Result<BTreeMap<String, f64>> {
         ensure!(
             self.version == 1
+                && self.gru.is_none()
                 && self.extra == c.extra
                 && !self.words.is_empty()
                 && (1..=1024).contains(&self.hidden)
@@ -242,6 +281,7 @@ impl Model {
 }
 
 struct Predictor {
+    recurrent: Option<gru::Ensemble>,
     scores: BTreeMap<String, f64>,
     models: usize,
 }
@@ -250,9 +290,22 @@ impl Predictor {
         let paths = snapshot::paths(&c.models, "words")?;
         ensure!(!paths.is_empty(), "Run words create or restore first");
         let mut scores = BTreeMap::new();
+        let mut recurrent = c.gru.clone().map(|settings| gru::Ensemble {
+            settings,
+            nets: vec![],
+            vocabulary: Default::default(),
+        });
         for path in &paths {
             let model: Model = serde_json::from_slice(&fs::read(path)?)
                 .with_context(|| format!("Invalid {}", path.display()))?;
+            if let Some(ensemble) = &mut recurrent {
+                model
+                    .validate_gru(c)
+                    .with_context(|| format!("Cannot load {}", path.display()))?;
+                ensemble.nets.push(model.gru.unwrap());
+                ensemble.vocabulary.extend(model.words.into_keys());
+                continue;
+            }
             for (word, value) in model
                 .scores(c)
                 .with_context(|| format!("Cannot load {}", path.display()))?
@@ -263,10 +316,14 @@ impl Predictor {
         Ok(Self {
             scores,
             models: paths.len(),
+            recurrent,
         })
     }
-    fn suggest(&self, prefix: &str, limit: usize) -> Vec<&str> {
+    fn suggest(&self, prefix: &str, limit: usize) -> Vec<String> {
         let key = prefix.to_lowercase();
+        if let Some(e) = &self.recurrent {
+            return e.suggest(&key, limit);
+        }
         if key.is_empty() {
             return vec![];
         }
@@ -279,7 +336,7 @@ impl Predictor {
         matches
             .into_iter()
             .take(limit)
-            .map(|(w, _)| w.as_str())
+            .map(|(w, _)| w.clone())
             .collect()
     }
 }
@@ -373,7 +430,11 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
             "words",
             |data| {
                 let model: Model = serde_json::from_slice(data)?;
-                model.scores(&c)?;
+                if c.gru.is_some() {
+                    model.validate_gru(&c)?;
+                } else {
+                    model.scores(&c)?;
+                }
                 Ok(())
             },
         );

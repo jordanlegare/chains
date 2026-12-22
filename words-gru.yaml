@@ -1,0 +1,16 @@
+corpus: words.txt
+models: word-models/words-gru
+epochs: 60
+hidden: 32
+learning_rate: 0.01
+suggestions: 5
+# These characters can occur inside a word, in addition to letters and digits.
+extra: "'-_"
+# seed: 42
+gru:
+  embedding_size: 16
+  max_word_length: 128
+  batch_size: 16
+  beam_width: 10
+  length_normalization: true
+  allow_unknown_words: true
