@@ -1,0 +1,9 @@
+corpus: words.txt
+models: word-models
+epochs: 40
+hidden: 24
+learning_rate: 0.08
+suggestions: 5
+# These characters can occur inside a word, in addition to letters and digits.
+extra: "'-_"
+# seed: 42

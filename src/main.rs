@@ -1,4 +1,5 @@
 mod net;
+mod words;
 use anyhow::{ensure, Context, Result};
 use net::Chain;
 use serde::Deserialize;
@@ -145,8 +146,11 @@ impl Config {
 
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
-    let usage = "Usage: industry create [config.yaml] | industry run [config.yaml] [--trace]";
+    let usage = "Usage: industry create [config.yaml] | industry run [config.yaml] [--trace] | industry words {create|run|predict}";
     let trigger = args.next().context(usage)?;
+    if trigger == "words" {
+        return words::cli(args);
+    }
     let mut trace = false;
     let mut path = None;
     for arg in args {

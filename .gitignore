@@ -1,2 +1,4 @@
 /target/
 /models/
+/word-models/
+/private*.txt
