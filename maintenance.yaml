@@ -1,0 +1,20 @@
+# Accelerated pump test. Times in hours, indexed from zero.
+hours: 720
+seed: 42
+period: 240
+noise: 1.0
+# Effects add to heat forcing, vibration forcing and hourly wear fraction.
+# Ramp reaches full strength on its last hour. Overlapping effects add.
+faults:
+  - {start: 38, duration: 38, ramp: 24, effect: [0.38, 0, 0]}
+  - {start: 96, duration: 60, ramp: 32, effect: [0, 0.32, 0.001]}
+  - {start: 144, duration: 40, ramp: 8, effect: [0.15, 0.10, 0.004]}
+service_at: 0.90
+slew: 0.10
+window: 12
+stable_windows: 2
+max_rmse: [1.2, 0.22, 0.0008] # degrees C, mm/s, wear fraction
+feature_cost: 0.000002
+switch_margin: 0.00005
+learning_rate: 0.35
+forgetting: 0.995

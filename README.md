@@ -2,19 +2,43 @@
 
 ## Predictive maintenance
 
-Run the local pump simulator with Rust 1.88 or newer. The default experiment uses 720 hourly steps and seed 42. CSV goes to stdout and aggregate metrics to stderr.
+Build with Rust 1.88 or newer. Open `pump.html` in a browser to replay both control policies offline. Select a metric, scrub through the hours or jump to the next fault or event. The dashed forecast aligns with the hour it predicts.
 
 ```sh
 cargo build --release --locked
+./target/release/industry simulate --report --config maintenance.yaml > pump.html
+./target/release/industry simulate --compare
 ./target/release/industry simulate 720 42 > adaptive.csv
 ./target/release/industry simulate 720 42 --fixed > fixed.csv
 ```
 
-Both runs see the same noisy demand cycle and intermittent extra heat, vibration and wear during hours 65–99 of each 180-hour cycle. Fixed mode holds speed, cooling and oil feed at 85%, 45% and 45% while retaining predictive service. Compare alarm hours, services, mean speed including downtime and one-hour root mean square errors on running transitions. In the seed 42 example adaptive control reduced alarms from 168 hours to 4 and services from 3 to 2. Mean speed fell from 84.6% to 76.4% and temperature error rose from 0.56 to 0.74 °C. This is a synthetic exercise with directly observed wear and a known nominal plant. It provides no field validation or stability guarantee.
+The default experiment runs 720 hours with seed 42. Demand varies with a noisy cycle. Heat, vibration and damage rise during hours 65–99 of every 180 hours. The optional [maintenance.yaml](maintenance.yaml) scenario instead ramps up heat, then overlaps vibration and accelerated wear. Positional hours and seed override YAML. Set `faults: []` for a healthy reference. Faults repeat every `period` hours. Each effect adds to the normalized heat and vibration targets and the hourly wear fraction. A zero ramp applies full strength immediately. The planner receives sensor readings and demand without the fault schedule.
 
-Each CSV row shows current measurements, the controls for the coming hour and predictions for the next row. At startup three recursive least squares regressors fit 128 synthetic nominal transitions. A small neural network with fixed tanh units learns residual corrections online. After each observed transition the bias and three features with the largest combined absolute readout weights contribute to the correction. The underlying regressors retain all inputs. Two local workers run learning and planning in parallel. Each update becomes visible on the following tick. State stays in memory for one run.
+### Compare outcomes
 
-The controller tests 27 combinations of holding or changing each setting by 10 percentage points, bounded to 50–100% speed and 20–100% cooling and oil. It rolls each candidate forward for 12 hours at constant load and applies the first action. The score balances deviations from 64 °C, 3.84 mm/s and 90% speed against wear, high readings, resource use and control changes. An alarm starts at 85 °C or 8 mm/s. Current or projected wear of 90% triggers one hour offline and a reset. Wear of 100% counts as failure. On service rows the 12-hour wear forecast describes continued operation, while the one-hour prediction reflects the reset. Reset transitions are excluded from learning.
+`--compare` prints JSON for both policies with the same demand and noise even when service times diverge. Fixed mode holds 85% speed, 45% cooling and 45% oil feed and retains predictive servicing. CSV runs print a JSON summary to stderr. HTML reports support up to 10,000 hours.
+
+| Default run, seed 42 | Adaptive | Fixed |
+|---|---:|---:|
+| Alarm hours | 0 | 164 |
+| Services / failures | 2 / 0 | 3 / 0 |
+| Mean speed including downtime | 78.5% | 84.6% |
+| Temperature forecast RMSE | 0.623 °C | 0.564 °C |
+| Stable hours | 350 | 171 |
+
+Results are scenario dependent. In this run adaptive control reduced alarms at lower mean speed, with more cooling and oil and larger forecast errors. Availability measures the fraction of hours running. Alarm hours include simultaneous service events. Forecast RMSE covers one-hour running transitions in °C, mm/s and wear fraction, in that order.
+
+### Learning and stability
+
+At startup three recursive least squares regressors fit 128 nominal synthetic transitions. Two CPU workers then plan and learn in parallel. Each new measurement scores the previous model using the actual controls applied. Updates to regression weights and the neural correction take effect on the next tick. State stays in memory for one run.
+
+The regressors keep all nine terms. A tanh layer with trainable readouts starts with bias and three sensor terms active. Every `window` observations, the simulator compares all 256 subsets of the eight optional corrections using their errors before training on each target. The score sums mean squared errors in normalized units plus `feature_cost` per optional term. A change must improve the score by more than `switch_margin`. Inactive readouts keep learning. `learning_rate` controls the normalized readout updates and `forgetting` discounts older regression data.
+
+By default, stability requires two consecutive 12-observation windows with unchanged inputs and RMSE at most 1.2 °C, 0.22 mm/s and 0.0008 wear fraction. A missed window, any error over three times its limit, an input change, alarm, service or stream break clears stability. Learning continues. This measures recent prediction quality on synthetic data with directly observed wear. It gives no guarantee of physical stability.
+
+Each CSV row shows current observations, controls for the coming hour, predictions for the next row, active input count and bit mask, stability, last completed window errors when available and injected faults. Bit zero represents bias, followed by the inputs listed below.
+
+The controller evaluates 27 combinations of holding or changing speed, cooling and oil by up to `slew` (default 10 percentage points). Speed stays within 50–100% and cooling and oil within 20–100% while running. Each candidate runs forward for 12 hours at constant load. The score balances 64 °C, 3.84 mm/s and 90% speed targets against wear, high readings, resource use and control changes. Only the first action is applied. Alarms start at 85 °C or 8 mm/s. Current or projected wear at `service_at` (default 90%) triggers one hour offline and a reset. Wear of 100% counts as failure. On service rows the 12-hour wear forecast assumes continued operation while the one-hour CSV forecast reflects the reset. Reset transitions are excluded from learning.
 
 ### Stream observations locally
 
@@ -22,7 +46,7 @@ The controller tests 27 combinations of holding or changing each setting by 10 p
 printf '%s\n' '[43,1.6,0.04,1,0,0,0]' '[49,2,0.05,1,0.8,0.4,0.6]' | ./target/release/industry simulate --stream
 ```
 
-Send one JSON array per line in hourly order. Use temperature (25–145 °C), vibration (0–16 mm/s), wear fraction (0–1), current load (0–2), then speed, cooling and oil fractions actually applied over the preceding interval. Three zero controls mark startup or a break in observations such as maintenance. Invalid input stops the stream. Each line immediately returns one JSON recommendation. Controls are null when service is recommended. Forecasts assume continued operation. The neural feature mask follows bias, normalized temperature, normalized vibration, wear, speed² × load, cooling, oil, power × oil and temperature excess above 73 °C, where power is speed² × load.
+Send one JSON array per line in hourly order. Use temperature (25–145 °C), vibration (0–16 mm/s), wear fraction (0–1), current load (0–2), then speed, cooling and oil fractions actually applied over the preceding interval. Three zero controls mark startup or a break in observations such as maintenance. Invalid input stops the stream. Each line immediately returns a JSON recommendation with active input names, stability and the last available window RMSE. Pass --config maintenance.yaml to customize learning and stability thresholds. Controls are null when service is recommended. Forecasts assume continued operation. The neural feature mask follows bias, normalized temperature, normalized vibration, wear, speed² × load, cooling, oil, power × oil and temperature excess above 73 °C, where power is speed² × load.
 
 This command requires no network and has no hardware interface. It assumes hourly dynamics and provides no hard real-time scheduling. Use it for simulation and replay only.
 

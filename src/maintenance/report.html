@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chains · Pump replay</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:4vw;max-width:1180px;background:#f1f4f6;color:#142741;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header,nav,footer,.legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,nav{justify-content:space-between}
+h1,h2,p{margin:0}h1{letter-spacing:-1px;font-size:clamp(26px,4vw,40px)}
+small{font-weight:700;letter-spacing:1.6px;color:#067669}
+section{padding:clamp(14px,2vw,26px);background:white;border-radius:14px;margin-top:18px;border:1px solid #d9e2e9}
+select,button{font:inherit;color:inherit;border:1px solid #bdcbd6;background:white;padding:7px 12px;border-radius:7px;cursor:pointer}
+button{background:#142741;color:white;min-width:80px}
+svg{width:100%;display:block;height:295px;cursor:crosshair;margin:12px 0}
+.legend,p{font-size:14px;color:#506278}
+.legend span:before{content:"";display:inline-block;width:17px;border-top:3px solid var(--c);margin:0 5px 3px 0}
+input{flex:1;min-width:110px;accent-color:#067669}
+#details{padding-top:16px;border-top:1px solid #dae3eb;margin-top:16px;line-height:1.9}
+#hour{min-width:110px}
+section:last-of-type{overflow:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px;white-space:nowrap}
+td,th{padding:7px;text-align:right;border-top:1px solid #dae3eb}
+th:first-child{text-align:left}
+tr:nth-child(2){color:#00776b}
+footer{margin-top:18px;color:#506278;font-size:13px}
+</style>
+<header><div><small>CHAINS / PUMP 01</small><h1>Maintenance replay</h1></div><p id="run"></p></header>
+<section>
+<nav><select id="metric" aria-label="Metric"></select><strong id="status"></strong></nav>
+<svg id="plot" role="img" aria-label="Hourly history. Select an hour with the slider below."></svg>
+<div class="legend">
+<span style="--c:#008879">Adaptive</span><span style="--c:#8494ac">Fixed</span>
+<span id="forecast" style="--c:#8952bf">Adaptive forecast</span>
+<span id="limit" style="--c:#cc492c"></span>
+<span style="--c:#efcb84">Fault window</span><span style="--c:#183452">Adaptive service</span>
+</div>
+<footer><button id="play">Play</button><input aria-label="Hour" id="seek" type="range" min="0" value="0"><b id="hour"></b><button id="jump">Next event</button></footer>
+<div id="details" aria-live="off"></div>
+</section>
+<section>
+<h2>Full run</h2>
+<table id="summary"></table>
+<p id="error"></p>
+</section>
+<footer>Synthetic hourly observations · Both policies use predictive servicing. Stability measures recent forecast accuracy and unchanged inputs.</footer>
+<script>
+const data = /*TRACE*/;
+const $ = id => document.getElementById(id);
+const A = data.adaptive.rows, B = data.fixed.rows, n = A.length;
+const metrics = {
+ temp_c:['Temperature','°C',85], vibration_mm_s:['Vibration','mm/s',8],
+ wear:['Wear','%',100*data.serviceAt], speed:['Speed','%'], cooling:['Cooling','%'],
+ oil:['Oil feed','%'], active_units:['Active neural inputs',''], load:['Demand','×']
+};
+for(const [k,[name]] of Object.entries(metrics)) $('metric').add(new Option(name,k));
+$('run').textContent = n+' hours · Seed '+data.adaptive.stats.seed;
+$('seek').max = n-1;
+const pct = x => (100*x).toFixed(1)+'%';
+$('summary').innerHTML='<tr><th>Policy</th><th>Alarm hours</th><th>Services</th><th>Failures</th><th>Mean speed</th><th>Stable hours</th><th>Input changes</th></tr>'+
+ ['adaptive','fixed'].map(key=>{
+  const s=data[key].stats;
+  return '<tr><th>'+key+'</th>'+[s.alarms,s.services,s.failures,pct(s.mean_speed),s.stable_hours,s.feature_switches].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ }).join('');
+function fault(r){return !!(r.fault_heat || r.fault_vibration || r.fault_damage)}
+function offline(r){return r.event==='service'||r.event==='failure'}
+let cursor=0, timer, width;
+const x=i=>44+(width-58)*i/Math.max(n-1,1);
+function draw(){
+ const k=$('metric').value, [name,unit,limit]=metrics[k], scale=unit==='%'?100:1;
+ const series=[B.map(r=>scale*r[k]),A.map(r=>scale*r[k])];
+ if(limit) series.push(A.slice(0,-1).map(r=>scale*r['pred_'+k]));
+ const top=Math.max(1,limit||0,...series.flat())*1.05, y=v=>260-240*v/top;
+ width=$('plot').clientWidth;
+ let html='';
+ for(let i=0;i<n;i++){
+  if(fault(A[i])) html+='<rect x="'+x(i)+'" y="20" width="'+(x(i+1)-x(i)+0.2)+'" height="240" fill="#fff3d8"/>';
+  if(offline(A[i])) html+='<circle cx="'+x(i)+'" cy="10" r="4" fill="#183452"/>';
+ }
+ for(let i=0;i<=4;i++){
+  const h=260-60*i, t=Math.round((n-1)*i/4);
+  html+='<path stroke="#dce4ed" d="M44 '+h+'H'+(width-14)+'"/><text x="0" y="'+(h+4)+'">'+(top*i/4).toFixed(1)+'</text>';
+  if(n>=5||i===0) html+='<text text-anchor="middle" x="'+x(t)+'" y="282">'+t+'</text>';
+ }
+ if(limit) html+='<path stroke="#cc492c" stroke-dasharray="5 4" d="M44 '+y(limit)+'H'+(width-14)+'"/>';
+ series.forEach((values,j)=>{
+  const points=values.map((v,i)=>x(i+(j===2?1:0))+','+y(v)).join(' ');
+  html+='<polyline fill="none" stroke="'+['#8494ac','#008879','#8952bf'][j]+'" stroke-width="'+[1.6,2,1.5][j]+'" stroke-dasharray="'+(j===2?'4 3':'none')+'" points="'+points+'"/>';
+ });
+ $('plot').innerHTML='<g font-size="11" fill="#506278">'+html+'</g><path id="marker" stroke="#142741"/>';
+ $('forecast').hidden=$('limit').hidden=!limit;
+ $('limit').textContent=(k==='wear'?'Service ':'Alarm ')+(limit||0).toFixed(1)+' '+unit;
+ $('error').textContent=limit?'One-hour forecast RMSE · '+['adaptive','fixed'].map(key=>{
+  const errors=data[key].stats.forecast_rmse;
+  return key+' '+(errors?(errors[Object.keys(metrics).indexOf(k)]*scale).toFixed(3)+' '+unit:'—');
+ }).join(' / '):'';
+ show(cursor);
+}
+function show(i){
+ cursor=i;
+ const a=A[i], b=B[i], k=$('metric').value, [name,unit,limit]=metrics[k];
+ const fmt=v=>unit==='%'?pct(v):v.toFixed(2)+' '+unit;
+ $('marker').setAttribute('d','M'+x(i)+' 18V262');
+ $('seek').value=i;
+ $('hour').textContent='Hour '+i;
+ $('status').textContent='Adaptive · '+a.event+' · '+(a.stable?'Stable':'Assessing');
+ const features=data.names.filter((_,j)=>a.active_mask&(1<<j));
+ $('details').innerHTML='<b>'+name+'</b> &nbsp; Adaptive '+fmt(a[k])+' · Fixed '+fmt(b[k])+' ('+b.event+')'+
+  (i&&limit?' · Forecast for this hour '+fmt(A[i-1]['pred_'+k]):'')+
+  '<br>Speed '+pct(a.speed)+' · Cooling '+pct(a.cooling)+' · Oil '+pct(a.oil)+' · 12 h wear if running '+pct(a.wear_12h)+
+  '<br>Active inputs ('+features.length+') · '+features.join(', ')+
+  (fault(a)?'<br>Injected heat / vibration / wear · '+[a.fault_heat,a.fault_vibration,a.fault_damage].map(v=>v.toPrecision(3)).join(' / '):'');
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+$('play').onclick=()=>{
+ if(timer)return stop();
+ if(cursor===n-1)show(0);
+ $('play').textContent='Pause';
+ timer=setInterval(()=>cursor<n-1?show(cursor+1):stop(),80);
+};
+$('jump').onclick=()=>{
+ stop();
+ const i=A.findIndex((r,j)=>j>cursor&&(r.event!==A[j-1].event||fault(r)!==fault(A[j-1])||B[j].event!==B[j-1].event));
+ show(i<0?0:i);
+};
+$('seek').oninput=e=>{stop();show(+e.target.value)};
+$('plot').onclick=e=>{stop();show(Math.max(0,Math.min(n-1,Math.round((e.clientX-e.currentTarget.getBoundingClientRect().left-44)*(n-1)/(width-58)))))};
+$('metric').onchange=draw;
+window.onresize=draw;
+draw();
+</script>
+</html>
