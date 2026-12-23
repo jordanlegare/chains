@@ -1,5 +1,31 @@
 # Chains
 
+## Predictive maintenance
+
+Run the local pump simulator with Rust 1.88 or newer. The default experiment uses 720 hourly steps and seed 42. CSV goes to stdout and aggregate metrics to stderr.
+
+```sh
+cargo build --release --locked
+./target/release/industry simulate 720 42 > adaptive.csv
+./target/release/industry simulate 720 42 --fixed > fixed.csv
+```
+
+Both runs see the same noisy demand cycle and intermittent extra heat, vibration and wear during hours 65–99 of each 180-hour cycle. Fixed mode holds speed, cooling and oil feed at 85%, 45% and 45% while retaining predictive service. Compare alarm hours, services, mean speed including downtime and one-hour root mean square errors on running transitions. In the seed 42 example adaptive control reduced alarms from 168 hours to 4 and services from 3 to 2. Mean speed fell from 84.6% to 76.4% and temperature error rose from 0.56 to 0.74 °C. This is a synthetic exercise with directly observed wear and a known nominal plant. It provides no field validation or stability guarantee.
+
+Each CSV row shows current measurements, the controls for the coming hour and predictions for the next row. At startup three recursive least squares regressors fit 128 synthetic nominal transitions. A small neural network with fixed tanh units learns residual corrections online. After each observed transition the bias and three features with the largest combined absolute readout weights contribute to the correction. The underlying regressors retain all inputs. Two local workers run learning and planning in parallel. Each update becomes visible on the following tick. State stays in memory for one run.
+
+The controller tests 27 combinations of holding or changing each setting by 10 percentage points, bounded to 50–100% speed and 20–100% cooling and oil. It rolls each candidate forward for 12 hours at constant load and applies the first action. The score balances deviations from 64 °C, 3.84 mm/s and 90% speed against wear, high readings, resource use and control changes. An alarm starts at 85 °C or 8 mm/s. Current or projected wear of 90% triggers one hour offline and a reset. Wear of 100% counts as failure. On service rows the 12-hour wear forecast describes continued operation, while the one-hour prediction reflects the reset. Reset transitions are excluded from learning.
+
+### Stream observations locally
+
+```sh
+printf '%s\n' '[43,1.6,0.04,1,0,0,0]' '[49,2,0.05,1,0.8,0.4,0.6]' | ./target/release/industry simulate --stream
+```
+
+Send one JSON array per line in hourly order. Use temperature (25–145 °C), vibration (0–16 mm/s), wear fraction (0–1), current load (0–2), then speed, cooling and oil fractions actually applied over the preceding interval. Three zero controls mark startup or a break in observations such as maintenance. Invalid input stops the stream. Each line immediately returns one JSON recommendation. Controls are null when service is recommended. Forecasts assume continued operation. The neural feature mask follows bias, normalized temperature, normalized vibration, wear, speed² × load, cooling, oil, power × oil and temperature excess above 73 °C, where power is speed² × load.
+
+This command requires no network and has no hardware interface. It assumes hourly dynamics and provides no hard real-time scheduling. Use it for simulation and replay only.
+
 ## Context-aware predictions and the desktop app
 
 Build with Rust 1.88 or newer. This demo uses the included small English and French text sample and synthetic context records. Run commands from the repository root.

@@ -1,3 +1,4 @@
+mod maintenance;
 mod net;
 use anyhow::{ensure, Context, Result};
 use industry::snapshot;
@@ -137,8 +138,11 @@ impl Config {
 
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
-    let usage = "Usage: industry create [config.yaml] | industry run [config.yaml] [--trace] | industry [words] save|restore FILE [config.yaml] | industry words {create|run|predict}";
+    let usage = "Usage: industry simulate [steps] [seed] [--fixed] | industry simulate --stream | industry create [config.yaml] | industry run [config.yaml] [--trace] | industry [words] save|restore FILE [config.yaml] | industry words {create|run|predict}";
     let trigger = args.next().context(usage)?;
+    if trigger == "simulate" {
+        return maintenance::cli(args);
+    }
     if trigger == "assist" {
         return words::assist::cli(args);
     }
