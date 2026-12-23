@@ -67,7 +67,7 @@ fn save(
         !file
             .file_name()
             .and_then(|n| n.to_str())
-            .is_some_and(|n| matches(n, "chain") || matches(n, "words")),
+            .is_some_and(|n| matches(n, kind)),
         "Use a .chains filename to avoid model discovery"
     );
     let mut tmp = NamedTempFile::new_in(file.parent().unwrap_or(Path::new(".")))?;

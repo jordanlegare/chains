@@ -1,3 +1,2 @@
-//! Chains prediction SDK.
+//! Portable model snapshots for Chains numeric regression.
 pub mod snapshot;
-pub mod words;
