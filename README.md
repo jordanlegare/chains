@@ -1,5 +1,126 @@
 # Chains
 
+**A Rust prediction kernel for numeric data, text completion and adaptive maintenance experiments.**
+
+Chains builds one executable, `industry`. You can train a sequence of small neural networks on a CSV, suggest words from a partial prefix, or watch a simulated pump learn from the difference between its forecasts and the next sensor readings.
+
+The pump experiment asks a practical question. **Can a machine spend fewer hours in alarm without giving up too much output or using too much cooling and oil?** Replay the same disturbances under two policies, inspect what the model knew at each hour, and judge the trade-off yourself.
+
+[Run the simulator](#predictive-maintenance) · [Explore the architecture](#kernel-architecture) · [Find an industry use case](#industry-pilots) · [Plan an IoT pilot](#industrial-iot-adoption) · [See the roadmap](#where-the-kernel-could-grow)
+
+## What the kernel can do today
+
+| Your starting point | Command | What you get |
+|---|---|---|
+| Ordered measurements and a known numeric target | [`create` and `run --trace`](#numeric-regression) | A scalar prediction averaged across saved chains, with intermediate values for debugging |
+| A text corpus or Google Books n-grams | [`words` and `assist`](#context-aware-predictions-and-the-desktop-app) | Ranked completions that can use a character GRU, sentence context and feedback |
+| A pump scenario in YAML | [`simulate --compare` or `--report`](#predictive-maintenance) | A paired experiment with alarm hours, servicing, speed, resource use and forecast errors |
+| A sequence of hourly pump observations | [`simulate --stream`](#stream-observations-locally) | One JSON recommendation per observation, including predicted wear, active inputs and stability |
+
+### Try a paired experiment
+
+From the repository root with Rust 1.88 or newer, run the same 720 simulated hours under adaptive and fixed controls.
+
+```sh
+cargo run --release --locked -- simulate 720 42 --compare
+```
+
+Read `alarms` alongside `mean_speed`, `mean_cooling` and `mean_oil`. A lower alarm count may come with slower operation or higher resource use. [Generate the offline replay](#predictive-maintenance) to see when those trade-offs occur.
+
+## Kernel architecture
+
+[The CLI](src/main.rs) dispatches to three separate prediction paths. They share a Rust executable and configuration conventions. Each path has its own model, training cycle and state.
+
+```mermaid
+flowchart TD
+    CLI["industry CLI"] --> N["Numeric regression"]
+    CLI --> W["Word completion"]
+    CLI --> P["Pump simulation"]
+    N --> C["Two inputs to one scalar per stage"]
+    C --> E["Average saved chains"]
+    W --> G["Vocabulary and neural predictors"]
+    G --> R["Ranked suggestions"]
+    P --> S["Hourly observations"]
+    S --> F["Forecast and adapt"]
+    F --> D["Simulated action or JSON advice"]
+```
+
+- **Numeric chains** combine two inputs, then pass the result and the next parameter to another network. This keeps each [stage](src/net.rs) small. Input order matters because each stage passes only one number forward.
+- **Word completion** uses a [separate prediction engine](src/words/assist.rs) to combine several sources of evidence. The [GRU](src/words/gru.rs) carries context as a prefix grows. The word assistant also exposes a [Rust API](examples/predict.rs).
+- **Predictive maintenance** starts with a [nominal pump model](src/maintenance.rs) and learns corrections while the simulation runs. It can change which inputs contribute to those corrections without rebuilding the executable or retraining a saved numeric chain.
+
+[Save and restore](#save-and-restore-from-the-cli) covers numeric and word models. A pump session currently lives in memory and starts fresh on each launch. The pump uses two CPU workers. Optional CUDA acceleration applies to GRU word training only.
+
+### Inside one pump hour
+
+```mermaid
+flowchart TD
+    A["Read sensors, demand and previous controls"] --> B["Plan with the current model"]
+    A --> C["Score the prior forecast against the observation"]
+    B --> D["Compare 27 actions over 12 hours"]
+    C --> E["Update weights and evaluate input subsets"]
+    D --> F["Issue this hour's decision"]
+    E --> G["Prepare the next model"]
+    F --> H["Apply in simulation or return advice"]
+    G --> I["Next hour"]
+    H --> I
+    I --> A
+```
+
+Planning and learning run in parallel. The planner uses a fixed model for the entire decision. The learner scores the previous prediction using the controls **actually applied**, even if they differ from the recommendation. Updated weights enter the next hour's plan. This makes it possible to replay an operator's decisions without pretending the operator followed the model.
+
+The [input selector](src/maintenance/adaptation.rs) can add or remove neural corrections as conditions change. Its 256 candidates are subsets of eight optional inputs with a shared set of weights. The underlying regressors still use all nine terms. The [scenario configuration](maintenance.yaml) sets the cost of extra inputs and the improvement needed to switch.
+
+## Industry pilots
+
+**Water and wastewater pumping is the closest first pilot** because the simulator already models rotating equipment under changing demand. Start with one pump and its maintenance history. Check whether projected wear rises before documented interventions and how often the same warning would have appeared during healthy operation.
+
+| Potential users | Signals worth collecting | Question for a pilot |
+|---|---|---|
+| Water utility reliability teams | Pump vibration, bearing temperature, flow, pressure, speed | How much warning precedes a bearing inspection while required flow is maintained? |
+| Manufacturing maintenance teams | Conveyor motor current, vibration, line rate, stoppages | Can the model distinguish a heavier production run from a developing fault? |
+| Building and district energy operators | Chiller power, supply and return temperatures, ambient conditions | Does rising power reflect weather, higher demand or declining efficiency? |
+| Mining and mobile equipment fleets | Hydraulic pressure, oil temperature, engine load, service records | Can a local gateway flag a machine for inspection before it leaves a remote site? |
+| Agricultural irrigation operators | Pump pressure, flow, energy use, valve state | Which stations deliver less water per unit of energy under comparable conditions? |
+
+These are proposed evaluations. The current simulator assumes hourly data and **directly observed wear**. If a site only records wear during inspections, it needs a validated estimate or a different prediction target. A useful first experiment is to train [numeric regression](#numeric-regression) on historical measurements, hold out later dates, and compare its errors with a simple baseline. Do not substitute an unrelated sensor for wear.
+
+## Industrial IoT adoption
+
+Industrial Internet of Things (IIoT) devices could supply observations while Chains runs locally on a gateway. The existing boundary is a line of JSON on standard input and a recommendation on standard output. Protocol adapters, device management and fleet coordination are proposed additions.
+
+```mermaid
+flowchart TD
+    A["Sensors and existing controllers"] --> B["Proposed read-only MQTT or OPC UA adapter"]
+    B --> C["Check timestamp, asset ID, units and missing data"]
+    C --> D["One hourly stream per asset"]
+    D --> E["Existing industry simulate --stream"]
+    E --> F["Proposed local event log"]
+    F --> G["Operator review"]
+    F --> H["Optional fleet reporting after reconnect"]
+```
+
+**One machine.** Replay recorded observations first. Align each reading with the previous interval's applied controls. Mark a break after service or missing observations. Keep recommendations separate from equipment commands and compare them with the operator's actual decisions.
+
+**One site.** A gateway could run an independent session for each asset, store forecasts alongside inspection outcomes and show technicians which forecasts became unreliable. A shared queue must keep machines separate so one pump's readings never train another pump's session.
+
+**Multiple sites or mobile assets.** Local inference could continue through network outages while a gateway buffers records. After reconnection, a fleet service could compare similar equipment by duty cycle, model version and maintenance history. Reuse the transport and reporting layer across industries while keeping units, failure definitions and operating constraints specific to each asset type.
+
+> [!IMPORTANT]
+> The simulator has no hardware driver, actuator interface or hard real-time scheduler. Its stability flag describes recent forecast accuracy. It cannot certify equipment health or authorize a control change. A field pilot should begin with read-only monitoring and independent operator review.
+
+## Where the kernel could grow
+
+| Proposed extension | Why it matters | How to evaluate it |
+|---|---|---|
+| Versioned pump checkpoints | Preserve learned behavior across gateway restarts | Compare a resumed run with an uninterrupted replay, including forecasts and input selection |
+| Timestamped telemetry and asset profiles | Support different sampling rates, sensor sets and units without mixing machines | Replay delayed, duplicate and missing readings across two assets |
+| Wear estimation and forecast intervals | Make uncertainty visible when damage cannot be observed every hour | Measure interval coverage and warning lead time against later inspections |
+| Cost and production constraints | Prevent a policy from looking successful simply because it slows the machine | Compare alarm hours and maintenance cost at equal delivered output |
+| Scalable input selection | Keep adaptation practical as the number of sensors grows | Compare a shortlist against exhaustive selection on accuracy, input changes and time per tick |
+
+The most useful next milestone is a **read-only replay of one real asset** with dated service records. Track missed events, false alerts per operating month, warning lead time and delivered output alongside forecast error. That would show whether a better prediction changes a maintenance decision.
+
 ## Predictive maintenance
 
 Build with Rust 1.88 or newer. Open `pump.html` in a browser to replay both control policies offline. Select a metric, scrub through the hours or jump to the next fault or event. The dashed forecast aligns with the hour it predicts.
