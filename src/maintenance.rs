@@ -3,7 +3,7 @@ mod adaptation;
 mod config;
 use crate::{
     adaptive::{Growth, Layer},
-    checkpoint::Store,
+    checkpoint::{pipeline, Store},
 };
 use adaptation::{rmse, Monitor, Selection, NAMES};
 use anyhow::{ensure, Context, Result};
@@ -214,13 +214,13 @@ fn choose(
 
 // Preserve the precise predictor that issued a forecast. The applied controls
 // on the input stream may differ from the recommendation.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Previous {
     x: State,
     load: f64,
     model: Model,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Session {
     model: Model,
     selection: Selection,
@@ -590,9 +590,9 @@ fn report(cfg: &Config, mut out: impl Write) -> Result<()> {
     Ok(())
 }
 
-fn stream(
-    input: impl std::io::BufRead,
-    mut out: impl Write,
+fn stream<R: std::io::BufRead>(
+    input: impl FnOnce() -> R + Send + 'static,
+    out: impl Write,
     cfg: &Config,
     path: Option<std::path::PathBuf>,
 ) -> Result<()> {
@@ -603,49 +603,63 @@ fn stream(
         (None, Session::start(cfg))
     };
     session.validate(cfg)?;
-    for (i, line) in input.lines().enumerate() {
-        let [temp, vibration, wear, load, s, c, l]: [f64; 7] = serde_json::from_str(&line?)
-            .with_context(|| format!("Invalid telemetry on line {}", i + 1))?;
-        let u = [s, c, l];
-        ensure!(
-            (25.0..=145.).contains(&temp)
-                && (0.0..=16.).contains(&vibration)
-                && (0.0..=1.).contains(&wear)
-                && (0.0..=2.).contains(&load)
-                && (u == [0.; 3]
-                    || ((0.5..=1.).contains(&s)
-                        && (0.2..=1.).contains(&c)
-                        && (0.2..=1.).contains(&l))),
-            "sensor or applied control outside simulation range on line {}",
-            i + 1
-        );
-        let d = session.tick(
-            [(temp - 25.) / 60., vibration / 8., wear],
-            u,
-            load,
-            false,
-            cfg,
-        );
-        if let Some(store) = &mut store {
-            store.save(&session)?;
-        }
-        let growth = session.growth();
-        let [t, v, w] = d.plan.next;
-        let names: Vec<_> = NAMES
-            .iter()
-            .zip(d.mask)
-            .filter_map(|(n, on)| on.then_some(n))
-            .collect();
-        writeln!(
-            out,
-            "{}",
-            json!({"growth":growth,"service":d.service,"alarm":d.alarm,"controls":if d.service{None}else{Some(d.plan.controls)},
-        "if_running_next":[25.+60.*t,8.*v,w],"wear_12h":d.plan.wear_end,"neural_features":d.mask,
-        "active_units":names,"stable":d.stable,"window_rmse":d.last_rmse})
-        )?;
-        out.flush()?;
-    }
-    Ok(())
+    let cfg = cfg.clone();
+    let saving = store.is_some();
+    pipeline(
+        move |tx| {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build()?;
+            for (i, line) in input().lines().enumerate() {
+                let [temp, vibration, wear, load, s, c, l]: [f64; 7] = serde_json::from_str(&line?)
+                    .with_context(|| format!("Invalid telemetry on line {}", i + 1))?;
+                let u = [s, c, l];
+                ensure!(
+                    (25.0..=145.).contains(&temp)
+                        && (0.0..=16.).contains(&vibration)
+                        && (0.0..=1.).contains(&wear)
+                        && (0.0..=2.).contains(&load)
+                        && (u == [0.; 3]
+                            || ((0.5..=1.).contains(&s)
+                                && (0.2..=1.).contains(&c)
+                                && (0.2..=1.).contains(&l))),
+                    "sensor or applied control outside simulation range on line {}",
+                    i + 1
+                );
+                let d = pool.install(|| {
+                    session.tick(
+                        [(temp - 25.) / 60., vibration / 8., wear],
+                        u,
+                        load,
+                        false,
+                        &cfg,
+                    )
+                });
+                let growth = session.growth();
+                let [t, v, w] = d.plan.next;
+                let names: Vec<_> = NAMES
+                    .iter()
+                    .zip(d.mask)
+                    .filter_map(|(n, on)| on.then_some(n))
+                    .collect();
+                let reply = json!({
+                    "growth": growth, "service": d.service, "alarm": d.alarm,
+                    "controls": if d.service {None} else {Some(d.plan.controls)},
+                    "if_running_next": [25.+60.*t,8.*v,w], "wear_12h": d.plan.wear_end,
+                    "neural_features": d.mask, "active_units": names,
+                    "stable": d.stable, "window_rmse": d.last_rmse
+                });
+                tx.send((saving.then(|| session.clone()), reply))
+                    .map_err(|_| anyhow::anyhow!("Writer stopped"))?;
+            }
+            Ok(())
+        },
+        |snapshot| {
+            store
+                .as_mut()
+                .context("Missing pump store")?
+                .save(&snapshot)
+        },
+        out,
+    )
 }
 
 pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
@@ -694,9 +708,16 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
         "--state supports CSV simulations or --stream"
     );
     cfg.validate()?;
+    if mode == "--stream" {
+        return stream(
+            || std::io::stdin().lock(),
+            std::io::stdout().lock(),
+            &cfg,
+            state,
+        );
+    }
     let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build()?;
     pool.install(|| match mode.as_str() {
-        "--stream" => stream(std::io::stdin().lock(), std::io::stdout(), &cfg, state),
         "--report" => report(&cfg, std::io::BufWriter::new(std::io::stdout().lock())),
         "--compare" => {
             let adaptive = run(&cfg, false, |_| Ok(()))?;
@@ -772,7 +793,7 @@ mod tests {
     fn stream_learns_and_rejects_invalid_samples() {
         let mut out = Vec::new();
         stream(
-            &b"[43,1.6,0.04,1,0,0,0]\n[49,2,0.05,1,0.8,0.4,0.6]\n[60,3,0.95,1,0.8,0.4,0.6]\n"[..],
+            || &b"[43,1.6,0.04,1,0,0,0]\n[49,2,0.05,1,0.8,0.4,0.6]\n[60,3,0.95,1,0.8,0.4,0.6]\n"[..],
             &mut out,
             &Config::default(),
             None,
@@ -795,7 +816,7 @@ mod tests {
         );
         assert!(rows[2]["controls"].is_null());
         assert!(stream(
-            &b"[43,-1,0.04,1,0,0,0]"[..],
+            || &b"[43,-1,0.04,1,0,0,0]"[..],
             Vec::new(),
             &Config::default(),
             None

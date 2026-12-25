@@ -65,3 +65,68 @@ impl Store {
         Ok(())
     }
 }
+
+use std::{
+    io::Write,
+    sync::mpsc::{sync_channel, SyncSender},
+    thread,
+};
+
+/// A rendezvous lets inference work one event ahead of the single writer.
+/// The writer owns stdout so a failed save cannot acknowledge later work.
+pub type Replies<T> = SyncSender<(Option<T>, Value)>;
+
+pub fn pipeline<T: Send + 'static>(
+    infer: impl FnOnce(Replies<T>) -> Result<()> + Send + 'static,
+    mut save: impl FnMut(T) -> Result<()>,
+    mut out: impl Write,
+) -> Result<()> {
+    let (tx, rx) = sync_channel(0);
+    // Keep I/O errors on the main thread even if stdin is waiting for more data.
+    let worker = thread::Builder::new()
+        .name("inference".into())
+        .spawn(move || infer(tx))?;
+    for (snapshot, row) in rx {
+        if let Some(state) = snapshot {
+            save(state)?;
+        }
+        writeln!(out, "{row}")?;
+        out.flush()?;
+    }
+    worker
+        .join()
+        .map_err(|_| anyhow::anyhow!("Inference thread panicked"))?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn inference_overlaps_save_but_replies_follow_successful_saves() {
+        let (ready, wait) = sync_channel(0);
+        let mut saves = vec![];
+        let mut output = vec![];
+        let result = pipeline(
+            move |tx| {
+                tx.send((Some(1), json!(1)))?;
+                // The second inference can finish while the first save waits.
+                ready.send(())?;
+                tx.send((Some(2), json!(2)))?;
+                Ok(())
+            },
+            |n| {
+                saves.push(n);
+                if n == 1 {
+                    wait.recv_timeout(std::time::Duration::from_secs(5))?;
+                }
+                ensure!(n != 2, "storage failed");
+                Ok(())
+            },
+            &mut output,
+        );
+        assert_eq!(result.unwrap_err().to_string(), "storage failed");
+        assert_eq!(saves, [1, 2]);
+        assert_eq!(output, b"1\n");
+    }
+}

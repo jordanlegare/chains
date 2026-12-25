@@ -89,7 +89,7 @@ pub(super) fn rmse(sums: State, n: usize) -> State {
     units(sums.map(|x| (x / n.max(1) as f64).sqrt()))
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, Clone, Serialize, Deserialize)]
 pub(super) struct Monitor {
     errors: State,
     samples: usize,

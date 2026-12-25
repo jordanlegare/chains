@@ -1,12 +1,15 @@
 //! Read-only fleet telemetry and synthetic lifecycle experiments.
+mod discovery;
 mod simulation;
 use crate::{
     adaptive::{Growth, Layer},
-    checkpoint::Store,
+    checkpoint::{pipeline, Replies, Store},
 };
 use anyhow::{ensure, Context, Result};
+use discovery::Discovery;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::sync::Arc;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -23,7 +26,7 @@ fn asset_bytes(c: &Config) -> usize {
 }
 const MAX_HOUR: u64 = u64::MAX / 2;
 
-#[derive(Serialize, Deserialize, Clone, Copy)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
 #[serde(rename_all = "lowercase")]
 enum Family {
     Rotary,
@@ -132,22 +135,40 @@ fn validate_tasks(tasks: &Map<Task>) -> Result<()> {
     Ok(())
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Job {
     task: Task,
     due: u64,
     alarm: bool,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Signal {
     key: String,
     center: f64,
+    // Existing profiles use the original fixed scale. Discovered signals
+    // calibrate once while all previous normalized readings were zero.
+    #[serde(default)]
+    scale: Option<f64>,
 }
-#[derive(Serialize, Deserialize)]
+impl Signal {
+    fn normalized(&mut self, value: Option<&f64>) -> f64 {
+        let delta = value.copied().unwrap_or(self.center) - self.center;
+        if self.scale == Some(0.) && delta != 0. {
+            self.scale = Some(delta.abs().max(self.center.abs() * 1e-6).max(1e-12));
+        }
+        if delta == 0. {
+            return 0.;
+        }
+        delta / self.scale.unwrap_or_else(|| self.center.abs().max(1.))
+    }
+}
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Asset {
+    #[serde(default)]
+    discovery: Option<Discovery>,
     control: String,
     jobs: Map<Job>,
     signals: Vec<Signal>,
@@ -157,6 +178,7 @@ struct Asset {
 impl Asset {
     fn new(control: String) -> Self {
         Self {
+            discovery: None,
             control,
             jobs: Map::new(),
             signals: vec![],
@@ -183,18 +205,33 @@ impl Asset {
     }
     fn validate(&self, c: &Config, controls: &Map<Control>) -> Result<()> {
         ensure!(
-            controls.contains_key(&self.control)
+            (self.discovery.is_some() || controls.contains_key(&self.control))
                 && self.hour.unwrap_or_default() <= MAX_HOUR
                 && self.signals.len() <= c.max_inputs,
             "Invalid saved asset"
         );
         let mut seen = BTreeSet::new();
         ensure!(
-            self.signals
-                .iter()
-                .all(|s| name(&s.key) && seen.insert(&s.key) && s.center.abs() <= 1e100),
+            self.signals.iter().all(|s| name(&s.key)
+                && seen.insert(&s.key)
+                && s.center.abs() <= 1e100
+                && s.scale
+                    .is_none_or(|v| v == 0. || (1e-12..=2e100).contains(&v))),
             "Invalid saved signals"
         );
+        if let Some(d) = &self.discovery {
+            ensure!(
+                d.alias
+                    .as_deref()
+                    .is_none_or(|k| name(k) && !controls.contains_key(k)),
+                "Invalid control alias"
+            );
+            let (id, expected) = Discovery::infer(d.alias.clone(), &self.signals, controls);
+            ensure!(
+                id == self.control && expected == *d,
+                "Invalid discovery state"
+            );
+        }
         validate_tasks(
             &self
                 .jobs
@@ -253,11 +290,11 @@ impl Update {
 struct Fleet {
     c: Config,
     controls: Map<Control>,
-    assets: Map<Asset>,
+    assets: Map<Arc<Asset>>,
     used: usize,
 }
 impl Fleet {
-    fn new(c: Config, controls: Map<Control>, saved: Option<Map<Asset>>) -> Result<Self> {
+    fn new(c: Config, controls: Map<Control>, saved: Option<Map<Arc<Asset>>>) -> Result<Self> {
         c.growth.validate()?;
         ensure!(
             c.observe_every > 0
@@ -278,10 +315,11 @@ impl Fleet {
             let a = assets.entry(id.clone()).or_insert_with(|| {
                 let mut a = Asset::new(p.control.clone());
                 a.schedule(p.tasks.clone(), 0);
-                a
+                Arc::new(a)
             });
             ensure!(
-                a.control == p.control
+                a.discovery.is_none()
+                    && a.control == p.control
                     && p.tasks
                         .iter()
                         .all(|(k, t)| a.jobs.get(k).is_some_and(|j| j.task == *t)),
@@ -316,15 +354,19 @@ impl Fleet {
         );
         validate_tasks(&e.add_tasks)?;
         let old = self.assets.get(&e.asset);
-        let control = old
-            .map(|a| a.control.as_str())
-            .or(e.control.as_deref())
-            .context("New asset needs control")?;
-        ensure!(
-            self.controls.contains_key(control)
-                && e.control.as_deref().is_none_or(|k| k == control),
-            "Unknown or changed control"
-        );
+        let declared = e.control.as_deref();
+        ensure!(declared.is_none_or(name), "Invalid control name");
+        let catalog_type = declared.filter(|id| self.controls.contains_key(*id));
+        if let Some(a) = old {
+            ensure!(
+                declared.is_none_or(
+                    |id| id == a.control || (a.discovery.is_some() && catalog_type.is_some())
+                ),
+                "Changed control"
+            );
+        } else if catalog_type.is_none() {
+            ensure!(!e.inputs.is_empty(), "Discovery needs telemetry");
+        }
         ensure!(
             old.and_then(|a| a.hour).is_none_or(|h| h < e.hour),
             "Hour must increase per asset"
@@ -356,11 +398,18 @@ impl Fleet {
         );
         // All fallible event checks precede mutation.
         self.used += extra;
-        let control = control.to_owned();
-        let a = self
-            .assets
-            .entry(e.asset.clone())
-            .or_insert_with(|| Asset::new(control));
+        let automatic = catalog_type.is_none() && old.is_none_or(|a| a.discovery.is_some());
+        let a = Arc::make_mut(
+            self.assets
+                .entry(e.asset.clone())
+                .or_insert_with(|| Arc::new(Asset::new(declared.unwrap_or("generic").to_owned()))),
+        );
+        if let Some(id) = catalog_type {
+            if a.discovery.is_some() {
+                a.control = id.to_owned();
+                a.discovery = None;
+            }
+        }
         a.hour = Some(e.hour);
         a.schedule(e.add_tasks, e.hour);
         for k in &e.completed {
@@ -385,6 +434,7 @@ impl Fleet {
                 added.push(Signal {
                     key: key.clone(),
                     center,
+                    scale: automatic.then_some(0.),
                 });
             }
         }
@@ -393,13 +443,19 @@ impl Fleet {
             a.signals.extend(added);
             a.layer.extend_inputs(a.signals.len());
         }
+        if automatic && (a.discovery.is_none() || !discovered.is_empty()) {
+            let alias = match a.discovery.take() {
+                Some(d) => d.alias,
+                None => e.control,
+            };
+            let (id, d) = Discovery::infer(alias, &a.signals, &self.controls);
+            a.control = id;
+            a.discovery = Some(d);
+        }
         let x: Vec<_> = a
             .signals
-            .iter()
-            .map(|s| {
-                (e.inputs.get(&s.key).copied().unwrap_or(s.center) - s.center)
-                    / s.center.abs().max(1.)
-            })
+            .iter_mut()
+            .map(|s| s.normalized(e.inputs.get(&s.key)))
             .collect();
         let prediction = a.layer.predict(&x);
         let estimate = prediction.clamp(0., 1.);
@@ -411,6 +467,7 @@ impl Fleet {
             }
             a.layer.learn(&x, w - prediction, &growth);
         }
+        let classification = a.describe(&self.controls);
         let mut due = vec![];
         let mut review = vec![];
         let mut unchecked = vec![];
@@ -441,10 +498,16 @@ impl Fleet {
         let selected: Vec<_> = a.layer.neurons(&labels).map(|(k, _)| k).collect();
         Ok(Update {
             due,
-            row: json!({"review":review,"unchecked":unchecked,"asset":e.asset,"control":a.control,"hour":e.hour,"wear":e.wear,"predicted_wear":estimate,
-            "samples":a.layer.samples,"selected":selected,"discovered":discovered,"skipped":skipped,
-            "inputs":labels.len(),"completed":e.completed,"next_due":a.jobs.values().map(|j|j.due).min(),
-            "estimated_bytes":self.used,"available_bytes":free,"pressure":pressure}),
+            row: json!({
+                "asset": e.asset, "control": a.control, "classification": classification,
+                "hour": e.hour, "wear": e.wear, "predicted_wear": estimate,
+                "trained": e.wear.is_some(), "samples": a.layer.samples,
+                "window_rmse": a.layer.last_rmse, "selected": selected,
+                "discovered": discovered, "skipped": skipped, "inputs": labels.len(),
+                "review": review, "unchecked": unchecked, "completed": e.completed,
+                "next_due": a.jobs.values().map(|j|j.due).min(),
+                "estimated_bytes": self.used, "available_bytes": free, "pressure": pressure
+            }),
         })
     }
 }
@@ -476,12 +539,9 @@ fn status(f: &Fleet, out: &mut impl Write) -> Result<()> {
     Ok(())
 }
 
-fn stream(
-    f: &mut Fleet,
-    store: &mut Store,
-    mut input: impl BufRead,
-    mut out: impl Write,
-) -> Result<()> {
+type Change = (String, Arc<Asset>);
+
+fn stream(mut f: Fleet, mut input: impl BufRead, tx: Replies<Change>) -> Result<()> {
     let mut buf = Vec::new();
     loop {
         buf.clear();
@@ -498,25 +558,24 @@ fn stream(
             }
             Err(anyhow::anyhow!("Event exceeds 64 KiB"))
         } else {
-            serde_json::from_slice(&buf)
+            serde_json::from_slice::<Event>(&buf)
                 .map_err(anyhow::Error::from)
-                .and_then(|e| f.update(e, available()))
+                .and_then(|e| {
+                    let id = e.asset.clone();
+                    let row = f.update(e, available())?;
+                    let asset = f.assets[&id].clone();
+                    Ok((Some((id, asset)), row.output()))
+                })
         };
-        let reply = match result {
-            Ok(row) => {
-                store.save(&f.assets)?;
-                row.output()
-            }
-            Err(err) => json!({"error":err.to_string()}),
-        };
-        writeln!(out, "{reply}")?;
-        out.flush()?;
+        let message = result.unwrap_or_else(|err| (None, json!({"error":err.to_string()})));
+        tx.send(message)
+            .map_err(|_| anyhow::anyhow!("Writer stopped"))?;
     }
     Ok(())
 }
 
 pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
-    let usage="Usage: industry fleet catalog | simulate PROFILE HOURS [--all] | live|status PROFILE --state FILE";
+    let usage="Usage: industry fleet catalog | simulate PROFILE HOURS [--all] | live|inventory|status PROFILE --state FILE";
     let mode = args.next().context(usage)?;
     let mut controls = catalog()?;
     let mut out = io::stdout().lock();
@@ -559,18 +618,41 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
         return simulation::run(config, controls, hours, flag.is_some(), out);
     }
     ensure!(
-        matches!(mode.as_str(), "live" | "status") && args.next().as_deref() == Some("--state"),
+        matches!(mode.as_str(), "live" | "inventory" | "status")
+            && args.next().as_deref() == Some("--state"),
         "{usage}"
     );
     let path = PathBuf::from(args.next().context(usage)?);
     ensure!(args.next().is_none(), "{usage}");
     let (mut store, saved) = Store::open(path, json!({"fleet_v1":config}))?;
-    ensure!(mode != "status" || saved.is_some(), "No saved fleet");
-    let mut fleet = Fleet::new(config, controls, saved)?;
-    if mode == "status" {
-        status(&fleet, &mut out)
-    } else {
-        stream(&mut fleet, &mut store, io::stdin().lock(), out)
+    ensure!(mode == "live" || saved.is_some(), "No saved fleet");
+    let fleet = Fleet::new(config, controls, saved)?;
+    match mode.as_str() {
+        "status" => status(&fleet, &mut out),
+        "inventory" => {
+            for (id, a) in &fleet.assets {
+                writeln!(
+                    out,
+                    "{}",
+                    json!({"asset":id,"control":a.control,"classification":a.describe(&fleet.controls),
+                    "signals":a.signals,"samples":a.layer.samples,"last_hour":a.hour,"window_rmse":a.layer.last_rmse})
+                )?;
+            }
+            Ok(())
+        }
+        _ => {
+            // Both views share unchanged assets. Only the next edited asset can
+            // diverge while the current checkpoint is being written.
+            let mut committed = fleet.assets.clone();
+            pipeline(
+                move |tx| stream(fleet, io::stdin().lock(), tx),
+                |(id, asset)| {
+                    committed.insert(id, asset);
+                    store.save(&committed)
+                },
+                out,
+            )
+        }
     }
 }
 

@@ -125,3 +125,72 @@ fn online_extension_keeps_prediction_and_budget() {
     assert!(rows[1]["error"].is_string());
     assert_eq!(rows[2]["due"], json!(["test"]));
 }
+
+#[test]
+fn discovery_refines_then_respects_confirmation_across_restart() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    fs::write(d.join("p.yaml"), "reserve_mib: 0").unwrap();
+    let r = live(
+        d,
+        r#"{"asset":"station","hour":0}
+{"asset":"station","hour":0,"inputs":{"FLOW_lpm":10},"wear":0.2}
+{"asset":"station","hour":1,"inputs":{"FLOW_lpm":12,"pressure_kPa":25},"wear":0.3}
+{"asset":"other","control":"novel","hour":0,"inputs":{"rpm":2,"current":3}}
+{"asset":"empty","hour":0,"inputs":{"a":0}}
+{"asset":"mixed","hour":0,"inputs":{"rpm":1,"temperature":1}}
+{"asset":"new","hour":0,"inputs":{"capstan.speed":2,"capstan.load":3}}
+{"asset":"orbit","hour":0,"inputs":{"reaction-wheel.rpm":2,"reaction-wheel.load":3}}
+"#,
+    );
+    assert!(r[0]["error"].is_string());
+    assert_eq!(r[1]["control"], "auto-fluid");
+    assert_eq!(r[2]["control"], "pump");
+    assert_eq!(r[2]["classification"]["inspection_hint"], "seal");
+    assert_eq!(r[2]["samples"], 2);
+    assert_eq!(r[3]["control"], "novel");
+    assert_eq!(r[3]["classification"]["match"], "motor");
+    assert_eq!(r[4]["control"], "generic");
+    assert_eq!(r[5]["classification"]["family"], Value::Null);
+    assert_eq!(r[6]["control"], "capstan");
+    assert_eq!(r[7]["control"], "reaction-wheel");
+    let inventory = run(d, &["inventory", "p.yaml", "--state", "f.ckpt"], "");
+    let a = inventory.iter().find(|v| v["asset"] == "station").unwrap();
+    assert_eq!(a["signals"][0]["scale"], 2.);
+    assert_eq!(a["classification"], r[2]["classification"]);
+    let r = live(
+        d,
+        r#"{"asset":"station","hour":2,"control":"valve","inputs":{"opening":1}}
+{"asset":"station","hour":3,"control":"motor"}
+{"asset":"station","hour":3,"inputs":{"rpm":23}}"#,
+    );
+    assert_eq!(r[0]["classification"]["source"], "declared");
+    assert_eq!(r[0]["samples"], 2);
+    assert!(r[1]["error"].is_string());
+    assert_eq!(r[2]["control"], "valve");
+}
+
+#[test]
+fn continuous_discovery_preserves_training_windows_and_restart_equivalence() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut checkpoints = vec![];
+    let rows:Vec<_>=(0..8).map(|i|format!("{}\n",json!({"asset":"x","hour":i,"inputs":{"rpm":100+i%2,(format!("tag{i}")):0},"wear":i%2}))).collect();
+    for size in [1, 8] {
+        let d = tmp.path().join(size.to_string());
+        fs::create_dir(&d).unwrap();
+        fs::write(
+            d.join("p.yaml"),
+            "reserve_mib: 0\ngrowth: {window: 4, min_gain: 0.00001}",
+        )
+        .unwrap();
+        let result: Vec<_> = rows
+            .chunks(size)
+            .flat_map(|chunk| live(&d, &chunk.concat()))
+            .collect();
+        assert!(result[3]["window_rmse"].is_number());
+        assert_eq!(result[3]["selected"], json!(["rpm"]));
+        assert_eq!(result[7]["samples"], 8);
+        checkpoints.push(fs::read(d.join("f.ckpt")).unwrap());
+    }
+    assert_eq!(checkpoints[0], checkpoints[1]);
+}

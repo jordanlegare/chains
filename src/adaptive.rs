@@ -111,11 +111,17 @@ impl Layer {
             .iter()
             .fold(self.bias, |y, u| y + activation(u.id, x) * u.weight)
     }
-    // Append-only schemas preserve neuron IDs. Candidate scores need a full common window.
+    // Backfill each new candidate as if earlier missing values were centered.
+    // This preserves partial windows even if new sensors arrive every tick.
     pub fn extend_inputs(&mut self, inputs: usize) {
-        assert!(inputs * 3 >= self.probes.len());
-        self.probes.resize(inputs * 3, [0.; 3]);
-        self.reset_window();
+        assert!(inputs * OFFSETS.len() >= self.probes.len());
+        let n = self.count as f64;
+        while self.probes.len() < inputs * OFFSETS.len() {
+            for offset in OFFSETS {
+                let h = (-offset).tanh();
+                self.probes.push([n * h, n * h * h, self.sum * h]);
+            }
+        }
     }
     pub fn reset_window(&mut self) {
         self.count = 0;

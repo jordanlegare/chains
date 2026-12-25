@@ -1,18 +1,36 @@
 # Chains
 
-**A Rust prediction kernel for numeric regression and adaptive maintenance experiments.**
+**Chains is a local Rust program for learning from equipment telemetry, tracking maintenance and comparing simulated control policies.** It builds one CPU executable named `industry`. It reads YAML, CSV and JSON Lines and writes local files and standard output. You can start with a single observation, a historical CSV, or a synthetic experiment.
 
-Chains builds one executable, `industry`. You can [manage a simulated fleet](#fleet-maintenance), train a sequence of small neural networks on a CSV or watch a simulated pump learn from the difference between its forecasts and the next sensor readings.
+[Command reference](#command-reference) · [Automatic discovery](#automatic-control-discovery) · [Fleet schedules](#stream-observations-and-schedule-work) · [Parallel saves](#parallel-inference-and-automatic-saves) · [Online learning](#persistent-online-learning) · [Pump experiment](#predictive-maintenance) · [Regression](#numeric-regression) · [Recovery](#troubleshooting-and-recovery) · [Verification](#verify)
 
-The pump experiment asks a practical question. **Can a machine spend fewer hours in alarm without giving up too much output or using too much cooling and oil?** Replay the same disturbances under two policies, inspect what the model knew at each hour, and judge the trade-off yourself.
+**Scope.** Live discovery works on data you supply. Chains does not scan networks, poll equipment, write PLC registers, actuate devices, schedule technicians or certify maintenance intervals. The fleet learner estimates current normalized wear. Only the dedicated pump experiment projects a 12-hour trajectory and searches a control policy. Validate your units, telemetry, thresholds and models independently before using any result in operational decisions.
 
-[Try online learning](#persistent-online-learning) · [Run the simulator](#predictive-maintenance) · [Explore the architecture](#kernel-architecture) · [Find an industry use case](#industry-pilots) · [Plan an IoT pilot](#industrial-iot-adoption) · [See the roadmap](#where-the-kernel-could-grow)
+## Command reference
+
+Install Rust 1.88 or newer and Cargo. Run `cargo build --release --locked` at the repository root. The commands below use `industry` for `./target/release/industry`. Examples use a POSIX shell. Input paths and state files are local. Create output directories first and choose separate, private paths for distinct experiments.
+
+```text
+industry fleet catalog
+industry fleet simulate PROFILE HOURS [--all]
+industry fleet live PROFILE --state FILE
+industry fleet inventory PROFILE --state FILE
+industry fleet status PROFILE --state FILE
+industry live PROFILE --state FILE
+industry simulate [HOURS] [SEED] [--fixed | --compare | --report | --stream] [--config FILE] [--state FILE]
+industry create [CONFIG]
+industry run [CONFIG] [--trace]
+industry save SNAPSHOT [CONFIG]
+industry restore SNAPSHOT [CONFIG]
+```
+
+Use `fleet live` for multiple assets and changing parameter sets. Use `live` for a single fixed schema with a scalar target in your own units. Use `simulate --stream` for the specific seven-value pump contract. Stream one complete JSON value per line on standard input. Read responses in order from standard output and keep diagnostics on standard error. End input to finish pending output. A process returning a nonzero exit code failed. Fleet streams can also report individual rejected events as JSON while remaining open.
 
 ## What the kernel can do today
 
 | Your starting point | Command | What you get |
 |---|---|---|
-| Multiple assets and changing telemetry | [`fleet simulate`, `fleet live` and `fleet status`](#fleet-maintenance) | Per-asset learning, discovery and maintenance schedules |
+| Multiple assets and changing telemetry | [`fleet simulate`, `fleet live`, `fleet inventory` and `fleet status`](#fleet-maintenance) | Per-asset learning, discovery and maintenance schedules |
 | Ordered measurements and a known numeric target | [`create` and `run --trace`](#numeric-regression) | A scalar prediction averaged across saved chains, with intermediate values for debugging |
 | Named equipment readings with optional outcomes | [`live PROFILE --state FILE`](#persistent-online-learning) | Persistent online corrections and selected sensors |
 | A pump scenario in YAML | [`simulate --compare` or `--report`](#predictive-maintenance) | A paired experiment with alarm hours, servicing, speed, resource use and forecast errors |
@@ -39,7 +57,7 @@ Build with `cargo build --release --locked` and run from the repository root.
 ./target/release/industry fleet status fleet.yaml --state fleet.ckpt
 ```
 
-The [example profile](fleet.yaml) pairs a pump with an orbital reaction wheel. Omit `--all` to simulate only configured assets. With it, Chains adds one example per [catalog entry](controls.csv), each with a synthetic 96-hour inspection interval and 0.7 wear threshold. These values are for experiments only. Fleet mode never connects to equipment or sends commands.
+The built-in catalog contains 68 examples, including water treatment, machine tools, power systems, transport, orbital habitats and planetary equipment. The [example profile](fleet.yaml) pairs a pump with an orbital reaction wheel. Omit `--all` to simulate only configured assets. With it, Chains adds one example per [catalog entry](controls.csv), each with a synthetic 96-hour inspection interval and 0.7 wear threshold. These values are for experiments only. Fleet mode never connects to equipment or sends commands.
 
 ### Model a control
 
@@ -54,22 +72,137 @@ controls:
   - {control: reel, industry: cable, family: rotary, feedback: speed, inspection: tensioner}
 ```
 
+### Automatic control discovery
+
+Start with an empty YAML object and a new state path. The following example needs no training CSV, catalog edits or preconfigured asset. The sample task and measurements are synthetic.
+
+```sh
+work=$(mktemp -d)
+printf '{}\n' > "$work/profile.yaml"
+./target/release/industry fleet live "$work/profile.yaml" --state "$work/site.ckpt" <<'JSONL'
+{"asset":"rack-1","hour":0,"inputs":{"flow_lpm":10},"wear":0.1}
+{"asset":"rack-1","hour":1,"inputs":{"flow_lpm":12,"pressure_kpa":120},"wear":0.15}
+{"asset":"rack-1","hour":2,"control":"pump","add_tasks":{"seal":{"interval":24,"threshold":0.7,"limit":{"input":"pressure_kpa","high":150}}},"inputs":{"pressure_kpa":155}}
+{"asset":"deck-2","hour":0,"inputs":{"capstan.speed":5,"capstan.load":2}}
+JSONL
+./target/release/industry fleet inventory "$work/profile.yaml" --state "$work/site.ckpt"
+./target/release/industry fleet status "$work/profile.yaml" --state "$work/site.ckpt"
+```
+
+The first row yields `auto-fluid`. The second adds a pressure signal, identifies a possible `pump` and suggests `seal` as an inspection topic. The third confirms the control and adds a task. The reading crosses its high limit, so `seal` is due immediately even though its interval deadline is hour 26. The fourth discovers a new type named `capstan` from a shared prefix. Both assets have independent learned state.
+
+To record completed work later, reopen the same state with the same profile. A fresh measurement can immediately retrigger an alarm if the condition persists.
+
+```sh
+printf '%s\n' '{"asset":"rack-1","hour":3,"completed":["seal"],"inputs":{"pressure_kpa":125}}' |
+  ./target/release/industry fleet live "$work/profile.yaml" --state "$work/site.ckpt"
+```
+
+The new deadline is hour 27. A completion updates the schedule only. Supply a measured `wear` value to teach the live model about a change in condition.
+
+#### How the kernel assigns a type
+
+1. A catalog or YAML control explicitly supplied by the operator has priority. The assignment is fixed. Omit `control` for automatic discovery. A new unrecognized control name is retained as a local alias when accompanied by telemetry.
+2. The kernel uses admitted signal names accumulated for this asset. Two or more keys that all start with the same `type.` prefix identify the type. A catalog prefix selects the corresponding definition. An unknown prefix creates a provisional name and the following rules can still suggest a family. A supplied alias takes precedence over the generated name.
+3. The [classifier](src/fleet/discovery.rs) splits names at non-ASCII-alphanumeric separators and lowercases the tokens. Exactly one matching token pair identifies a candidate catalog control. Tokens may come from separate fields. For example `rpm` and `current_a` suggest a motor.
+4. With zero or multiple pair matches, the family with the most distinct recognized tokens wins. A tie or absent evidence leaves the inferred family null and the fallback name `generic`. A unique family yields `auto-rotary`, `auto-fluid`, `auto-thermal`, `auto-motion`, `auto-power` or `auto-sensing` unless a prefix or alias supplies the name.
+
+| Candidate | Tokens | Candidate | Tokens |
+|---|---|---|---|
+| pump | flow + pressure | compressor | suction + discharge |
+| motor | rpm + current | reaction-wheel | momentum + rpm |
+| servo | position + torque | valve | opening + flow |
+| inverter | dc + ac | chiller | coolant + temperature |
+| conveyor | belt + speed | thruster | thrust + rpm |
+| gripper | grip + force | transformer | primary + secondary |
+
+| Family | Recognized tokens |
+|---|---|
+| Rotary | rpm, speed, torque, vibration, momentum |
+| Fluid | flow, pressure, psi, bar, level, permeate, airflow |
+| Thermal | temperature, temp, heat, coolant, humidity |
+| Motion | position, angle, travel, force, azimuth, opening |
+| Power | voltage, current, power, watts, amps, kw |
+| Sensing | reading, latency, signal, counts |
+
+Classification is provisional until confirmed. Each new admitted key can change the evidence, including breaking a shared prefix. Send a known `control` on a later row to confirm or correct a provisional result without losing samples, signals, tasks or learned weights. A declared control cannot subsequently change for that asset. Use a new asset ID when replacing equipment. Check for spelling mistakes in unfamiliar names.
+
+These are name-based heuristics. They cannot identify hardware from an opaque tag or establish physical units. An inspection hint creates no job. Automatic types belong to the asset's checkpoint and do not edit the global catalog. To reuse a definition in simulations, add it to the profile's `controls` list with a chosen family and start a fresh experiment.
+
+#### How parameters enter the model
+
+Each admitted signal gets a permanent input index and three candidate tanh offsets. Its first reading sets its center. Missing values contribute a centered zero. For signals acquired during discovery, the first change fixes the scale to the greatest of the absolute change, one millionth of the absolute center and 1e-12. Until then, the centered value remains zero. This lets a small change around a large baseline influence learning. A noisy first change can distort the scale. Inspect it in `fleet inventory`.
+
+Signals acquired with a declared type use `max(1, abs(center))`. Confirmation keeps existing calibration. Inventory reports `scale: null` for the declared default and `scale: 0` for a pending calibration. Send stable units for each key. Changing a key's units silently changes the meaning of its model.
+
+When a new parameter arrives partway through a learning window, the kernel treats earlier missing observations as centered values. It preserves the existing candidate scores, active neurons, bias, weights and sample count. A continuous stream of new keys can therefore complete scoring windows. The learner scores usefulness from labeled residuals. Family suggestions never supply wear labels, transfer another machine's weights or impose maintenance deadlines.
+
 ### Stream observations and schedule work
 
 Start `fleet live` without input redirection for a continuous JSON Lines feed. The [sample feed](fleet.jsonl) registers a servo, detects an excursion and records a pump calibration. Use a fresh checkpoint for a replay. The final queue shows alignment due on line-3 and the next pump calibration at hour 121.
 
-- Each row needs an `asset` and a nonnegative integer `hour` strictly increasing for that asset. Combine same-hour events. New assets also need a `control` from the profile or catalog. Use `generic` for other equipment. Discovery uses incoming names only.
-- Supply numeric `inputs` with stable names and units. Each new signal appends a candidate to that asset's learner. Its first reading becomes the center and the scale is the larger of 1 and the absolute center. Missing readings use the center. New inputs restart the candidate scoring window and preserve learned weights. `selected` shows active inputs. Optional `wear` from 0 to 1 trains the model after prediction.
+- Each row needs an `asset` and a nonnegative integer `hour` strictly increasing for that asset. Combine same-hour events. For automatic discovery, supply at least one numeric input on the first row.
+- Supply numeric `inputs` with stable names and units. Optional `wear` from 0 to 1 trains the model after prediction. Without labels, the asset can acquire new signals and track scheduled work but cannot learn a wear mapping.
 - Use profile `tasks` or live `add_tasks` to define up to 32 unique jobs per asset. Each needs a positive hourly `interval`. The first deadline is one interval from hour zero for configured jobs or from registration for live jobs. Optional `first_due` specifies an absolute hour.
 - A measured wear `threshold` or raw input `limit` with `low`, `high` or both triggers at equality or beyond. The model's input budget does not restrict these checks. `unchecked` identifies tasks missing their limit input. Alarms persist until `completed` lists the job. Completion restarts its interval before evaluating that row's readings.
 - `due` lists mandatory work under the supplied rules. After at least one window of labels, `review` flags predicted threshold crossings on unlabeled input rows for human review. Estimates alone never trigger service. `status` sorts the saved schedule by alarm, due state, overdue hours and deadline. It uses each asset's last reported hour. Send periodic rows to advance time.
 - Use one writer per checkpoint. Every accepted row atomically saves the fleet before acknowledgment. Invalid rows produce an `error` response and streaming continues. Storage failures stop the process. A changed profile requires a new checkpoint.
+
+### Fleet reference
+
+An empty `{}` profile uses the following defaults. Rejecting unknown configuration fields helps catch misspellings. The example [fleet.yaml](fleet.yaml) overrides several limits and learning settings.
+
+| Profile key | Default | Meaning and accepted values |
+|---|---|---|
+| `assets` | `{}` | Asset IDs mapped to a known `control` and optional `tasks` map |
+| `controls` | `[]` | Extra catalog definitions with unique names, industry, family, feedback and inspection. Feedback names `demand`, `stress` and `drift` are reserved |
+| `observe_every` | 1 | Positive integer interval for exposing synthetic wear labels, starting at hour 0 |
+| `budget_kib` | 16384 | Estimated fleet storage allowance from 1 to 1,048,576 KiB |
+| `reserve_mib` | 64 | Available memory to leave free from 0 to 1,048,576 MiB |
+| `max_assets` | 1024 | Fleet size from 1 to 65,536, including configured assets |
+| `max_inputs` | 256 | Admitted signals per asset from 1 to 4,096 |
+| `growth` | shared defaults | [Learning settings](#how-neurons-grow-and-retire) for independent per-asset models |
+
+**Live input.** Each object requires `asset` and `hour`. Optional fields are `control`, `inputs`, `wear`, `add_tasks` and `completed`. Names must have non-whitespace content and no control characters. Supply numeric readings with absolute value at most 1e100. Hours, deadlines and intervals are integers capped at 2⁶³ − 1. Deadlines may be zero. Intervals must be positive. A `limit` takes an `input` and at least one finite bound. When both are present `low` must be below `high`. Wear thresholds are inclusive from 0 to 1. Job names must be unique within the asset. You can add jobs during a run. Editing or removing a job requires a new plan. Complete only previously registered jobs, once per row.
+
+**Output.** Fleet commands write one JSON object per line. These fields distinguish a forecast from a measurement and scheduled work from model suggestions.
+
+| Live or simulation fields | Interpretation |
+|---|---|
+| `asset`, `control`, `hour`, `classification` | Identity and type source. Inferred records include family, matched catalog ID if any, evidence and optional inspection hint |
+| `wear`, `predicted_wear` | Optional observed wear and estimate before learning, clipped to [0, 1]. Cold-start prediction is zero |
+| `trained`, `samples`, `window_rmse` | Whether this row supplied wear, cumulative label count and last completed window's root mean squared error on raw model residuals. Null until a window completes |
+| `inputs`, `discovered`, `skipped`, `selected` | Number of retained keys, keys admitted this row, keys deferred for capacity and inputs with active neurons after training |
+| `due`, `next_due`, `completed` | Currently due jobs, earliest interval deadline or null and accepted completions. An alarm can make a job due before that deadline |
+| `review`, `unchecked` | Tentative wear-based review list and jobs whose raw limit input was missing. Review requires an admitted reading, no wear label, enough previous labels and a job not already due |
+| `estimated_bytes`, `available_bytes`, `pressure` | Estimated fleet usage, sampled free capacity when known and whether the reserve has been reached |
+| `true_wear`, `demand`, `feedback` | Simulation-only ground truth, requested level and synthetic response |
+| `error` | A rejected live event. No changes are saved for that event |
+
+`fleet catalog` prints the built-in entries, sorted by name. `fleet inventory` reads a saved fleet and prints each asset's identity, classification, signal keys and calibration, sample count, last hour and window RMSE. `fleet status` reads the same checkpoint and prints one row per task with `asset`, `task`, `due_hour`, `due`, `condition_alarm`, `overdue_hours` and `last_hour`. A fleet with no jobs has an empty status list. Both commands require a saved checkpoint and leave it unchanged.
 
 ### Memory and throughput
 
 `budget_kib` limits estimated persistent model and schedule storage. Accounting reserves 2 KiB per asset, 64 bytes per permitted neuron and 512 bytes per signal or job. Set `max_assets` and per-asset `max_inputs` to bound discovery. New keys compete in lexical order within each row. `skipped` keys can be retried. Names are limited to 96 bytes and input lines to 64 KiB including the newline.
 
 Chains samples Linux MemAvailable and visible cgroup v2 root headroom when available. At or below `reserve_mib`, new assets and tasks are rejected, new inputs are skipped and neuron growth pauses. Existing models can still learn. When `available_bytes` is null only configured bounds apply. `estimated_bytes` excludes temporary buffers, profiles, allocator overhead and other process memory. It cannot guarantee uptime. Checkpoint writes scale with the entire fleet. For high rates, partition assets across independent processes and checkpoint paths.
+
+## Parallel inference and automatic saves
+
+The [stream pipeline](src/checkpoint.rs) has one inference worker and one ordered writer. The worker computes the current prediction with the prior model, applies any learning, then hands over an immutable snapshot and reply. While the writer saves that snapshot the worker can process the next row. That next prediction already sees the previous update. The handoff has no queue, so a slow disk or output consumer limits intake to one event ahead.
+
+| Command | Save point | State retained |
+|---|---|---|
+| `fleet live` | Every accepted row, including unlabeled readings and completions | All asset models, calibration, inferred types, pending windows, hours and jobs |
+| `live` | Every row with `actual` | Frozen base chains and adaptive layer. Prediction-only rows leave the file unchanged |
+| `simulate --stream --state FILE` | Every valid row | Pump session, previous forecast model, feature selection and stability |
+| `simulate --state FILE` with CSV output | End of each successfully written chunk | Session, simulated plant, hour and random generator |
+| `create` | End of each training run | A new chain file with the best training epoch and normalization |
+| `fleet simulate`, `simulate --compare`, `simulate --report`, `run`, `inventory` and `status` | No model writes | Redirect results if you want to keep them |
+
+The first three modes overlap saving and inference when input is already available. A client that waits for each reply before sending another row sees the full save latency. The pump also runs planning and learning on a separate two-worker pool. Fleet snapshots share unchanged assets through reference counting and copy the asset being edited. Scalar snapshots share the frozen ensemble. The memory budget excludes the extra index and temporary copies.
+
+The writer serializes each complete checkpoint into a temporary file beside its destination, flushes it, synchronizes the file and installs it atomically. It acknowledges rows in order after any required write succeeds. No training updates are coalesced. End-of-input drains the final handoff. Only the latest checkpoint is retained. There is no built-in checkpoint history, multi-writer coordination or guarantee of exactly-once delivery after a crash. A process can stop between installing a file and delivering its response. Check the saved hour or label count before replaying uncertain input.
 
 ## Persistent online learning
 
@@ -83,6 +216,8 @@ printf '%s\n' '{"inputs":{"load_pct":75,"ambient_c":22,"vibration_mm_s":3}}' |
 ```
 
 With a new checkpoint the first prediction is 60 °C. The next is 61.2 °C. Each JSON line returns the prediction **before** learning from that row. Supply `actual` for the corresponding inputs to train. Omit it for read-only prediction. Statistics and neuron lists reflect the completed update. For delayed labels, resubmit the original inputs with their outcome once. Duplicate labeled records train twice.
+
+The scalar YAML profile requires `asset`, an ordered list of `inputs` and a `target`. Each signal has a unique nonempty `name`, finite `center` and positive finite `scale`. Optional `ensemble` selects a numeric configuration and requires at least two inputs. Optional `growth` overrides the settings below. Response fields include `asset`, `target`, `baseline`, `prediction`, `trained`, `samples` and the layer diagnostics. Input normalization must remain finite. Normalized target errors above 1e12 in magnitude stop the stream.
 
 ### Choose the starting model
 
@@ -110,6 +245,19 @@ The [shared layer](src/adaptive.rs) starts with a trainable bias. Normalized upd
 
 For scalar streams, inspect `selected_inputs`, `neurons` (input and offset), `added`, `retired` and `window_rmse` in target units. Pump stream responses and simulation summaries expose `growth` in temperature, vibration, wear order. Growth thresholds use scales of 1.2 °C, 0.24 mm/s and 0.001 wear fraction. The original pump feature mask and replay input count describe the original correction only. Growth changes clear forecast stability.
 
+All fields of `growth` are optional. The defaults below apply to fleet and scalar learning. In pump profiles the extra layer is disabled until `growth` is supplied. Pump `window` and `growth.window` control separate calculations.
+
+| Key | Default | Inclusive range | Purpose |
+|---|---:|---:|---|
+| `window` | 32 | 4–100000 | Labels per scoring window |
+| `capacity` | 16 | 1–512 | Active neuron limit per layer |
+| `rate` | 0.12 | 0.00001–1 | Normalized update step |
+| `grow_rmse` | 0.12 | 0.000001–100 | Error threshold for adding a candidate |
+| `min_gain` | 0.001 | 1e-12–100 | Minimum estimated reduction in normalized squared error |
+| `patience` | 3 | 1–10000 | Consecutive low-contribution windows before retirement |
+
+The candidates use offsets 0, −1 and +1. Training clips normalized residuals to ±10 for weight and candidate updates. Window RMSE uses the unclipped residual. Constant sensors cannot qualify on bias alone. Tune with chronological holdout data. Compare estimates computed before the label was learned, and monitor both error and how often input selection changes.
+
 ### Restart behavior
 
 Use a separate private state path per asset and mode, with one writer per file. Paths resolve from the working directory. The [checkpoint writer](src/checkpoint.rs) replaces the file atomically after each labeled scalar observation, each accepted pump stream reading or each successfully completed CSV chunk. A stream restart retains the pending forecast. Send zero controls after a break to skip learning across the gap. A CSV restart retains plant state, hour and random generator position. Each chunk has its own header and summary. Only its duration can change. Paired comparisons and reports always start fresh.
@@ -118,12 +266,16 @@ Checkpoints contain model data and are distinct from portable numeric snapshots.
 
 ## Kernel architecture
 
-[The CLI](src/main.rs) dispatches to two prediction paths. Both can use the same adaptive correction and checkpoint code. Each path has its own model, training cycle and state.
+[The CLI](src/main.rs) dispatches to three prediction paths. All three use shared adaptive correction and checkpoint code. Each path has its own model, training cycle and state.
 
 ```mermaid
 flowchart TD
     CLI["industry CLI"] --> N["Numeric regression"]
     CLI --> P["Pump simulation"]
+    CLI --> A["Fleet observations or synthetic plants"]
+    A --> B["Classify control and admit parameters"]
+    B --> G["Per-asset wear model and jobs"]
+    G --> H["Live fleet checkpoint and replies"]
     N --> C["Two inputs to one scalar per stage"]
     C --> E["Average saved chains"]
     E --> L["Optional live correction"]
@@ -135,10 +287,11 @@ flowchart TD
     F --> D["Simulated action or JSON advice"]
 ```
 
+- **Fleet maintenance** combines [schema discovery](src/fleet/discovery.rs), [synthetic plant models](src/fleet/simulation.rs) and [per-asset learning and scheduling](src/fleet.rs).
 - **Numeric chains** combine two inputs, then pass the result and the next parameter to another network. This keeps each [stage](src/net.rs) small. Input order matters because each stage passes only one number forward.
 - **Predictive maintenance** starts with a [nominal pump model](src/maintenance.rs) and learns corrections while the simulation runs. It can change which inputs contribute to those corrections without rebuilding the executable or retraining a saved numeric chain.
 
-[Save and restore](#save-and-restore-from-the-cli) preserves the numeric ensemble. Use `--state` to resume pump learning. Both paths run on the CPU. The pump uses two workers to plan and learn in parallel.
+[Save and restore](#save-and-restore-from-the-cli) preserves the numeric ensemble. Use `--state` to resume pump learning. All paths run on the CPU. The pump uses two workers to plan and learn in parallel.
 
 ### Inside one pump hour
 
@@ -172,17 +325,19 @@ The [input selector](src/maintenance/adaptation.rs) can add or remove neural cor
 | Mining and mobile equipment fleets | Hydraulic pressure, oil temperature, engine load, service records | Can a local gateway flag a machine for inspection before it leaves a remote site? |
 | Agricultural irrigation operators | Pump pressure, flow, energy use, valve state | Which stations deliver less water per unit of energy under comparable conditions? |
 
-These are proposed evaluations. The current simulator assumes hourly data and **directly observed wear**. If a site only records wear during inspections, it needs a validated estimate or a different prediction target. A useful first experiment is to train [numeric regression](#numeric-regression) on historical measurements, hold out later dates, and compare its errors with a simple baseline. Do not substitute an unrelated sensor for wear.
+These are proposed evaluations. The dedicated pump stream requires hourly data and **directly observed wear**. Fleet mode accepts intermittent inspection labels. Validate its estimates against withheld observations before interpreting reviews. A useful first experiment is to train [numeric regression](#numeric-regression) on historical measurements, hold out later dates, and compare its errors with a simple baseline. Do not substitute an unrelated sensor for wear.
 
 ## Industrial IoT adoption
 
-Industrial Internet of Things (IIoT) devices could supply observations while Chains runs locally on a gateway. The existing boundary is a line of JSON on standard input and a recommendation on standard output. Protocol adapters, device management and fleet coordination are proposed additions.
+Industrial Internet of Things (IIoT) devices could supply observations while Chains runs locally on a gateway. The existing boundary is a line of JSON on standard input and a recommendation on standard output. Local fleet scheduling is available now. Protocol adapters, device management and cross-site coordination remain proposed additions.
 
 ```mermaid
 flowchart TD
     A["Sensors and existing controllers"] --> B["Proposed read-only MQTT or OPC UA adapter"]
     B --> C["Check timestamp, asset ID, units and missing data"]
-    C --> D["One hourly stream per asset"]
+    C --> L["industry fleet live with interleaved assets"]
+    L --> F
+    C --> D["One hourly pump stream per asset"]
     D --> E["Existing industry simulate --stream"]
     E --> F["Proposed local event log"]
     F --> G["Operator review"]
@@ -191,7 +346,7 @@ flowchart TD
 
 **One machine.** Replay recorded observations first. Align each reading with the previous interval's applied controls. Mark a break after service or missing observations. Keep recommendations separate from equipment commands and compare them with the operator's actual decisions.
 
-**One site.** A gateway could run an independent session for each asset, store forecasts alongside inspection outcomes and show technicians which forecasts became unreliable. A shared queue must keep machines separate so one pump's readings never train another pump's session.
+**One site.** A gateway can feed multiple assets to `fleet live` and read the queue through `fleet status`. For pump-specific planning, run a separate `simulate --stream` session per pump. A shared queue must keep machines separate so one pump's readings never train another pump's session.
 
 **Multiple sites or mobile assets.** Local inference could continue through network outages while a gateway buffers records. After reconnection, a fleet service could compare similar equipment by duty cycle, model version and maintenance history. Reuse the transport and reporting layer across industries while keeping units, failure definitions and operating constraints specific to each asset type.
 
@@ -203,8 +358,8 @@ flowchart TD
 | Proposed extension | Why it matters | How to evaluate it |
 |---|---|---|
 | Checkpoint rotation | Recover a previous model after bad observations | Replay the same data after rollback and compare errors |
-| Timestamped telemetry and asset profiles | Support different sampling rates, sensor sets and units without mixing machines | Replay delayed, duplicate and missing readings across two assets |
-| Wear estimation and forecast intervals | Make uncertainty visible when damage cannot be observed every hour | Measure interval coverage and warning lead time against later inspections |
+| Sub-hour timestamps and unit metadata | Support different sampling rates, sensor sets and units without mixing machines | Replay delayed, duplicate and missing readings across two assets |
+| Calibrated uncertainty intervals for wear | Make uncertainty visible when damage cannot be observed every hour | Measure interval coverage and warning lead time against later inspections |
 | Cost and production constraints | Prevent a policy from looking successful simply because it slows the machine | Compare alarm hours and maintenance cost at equal delivered output |
 | Scalable input selection | Keep adaptation practical as the number of sensors grows | Compare a shortlist against exhaustive selection on accuracy, input changes and time per tick |
 
@@ -249,6 +404,29 @@ By default, stability requires two consecutive 12-observation windows with uncha
 Each CSV row shows current observations, controls for the coming hour, predictions for the next row, active input count and bit mask, stability, last completed window errors when available and injected faults. Bit zero represents bias, followed by the inputs listed below.
 
 The controller evaluates 27 combinations of holding or changing speed, cooling and oil by up to `slew` (default 10 percentage points). Speed stays within 50–100% and cooling and oil within 20–100% while running. Each candidate runs forward for 12 hours at constant load. The score balances 64 °C, 3.84 mm/s and 90% speed targets against wear, high readings, resource use and control changes. Only the first action is applied. Alarms start at 85 °C or 8 mm/s. Current or projected wear at `service_at` (default 90%) triggers one hour offline and a reset. Wear of 100% counts as failure. On service rows the 12-hour wear forecast assumes continued operation while the one-hour CSV forecast reflects the reset. Reset transitions are excluded from learning.
+
+### Pump configuration reference
+
+The [pump profile](maintenance.yaml) overrides a subset of these defaults. Unrecognized keys are rejected. All triples follow temperature, vibration and wear order.
+
+| YAML key | Default | Constraint or role |
+|---|---|---|
+| `asset`, `growth` | pump, disabled | Nonempty checkpoint identity and optional adaptive layers |
+| `hours`, `seed` | 720, 42 | Positive duration and unsigned random seed |
+| `period`, `faults` | 180, one fault | Positive repeat period. Default fault starts at 65, lasts 35 hours and adds [0.24, 0.24, 0.00072] |
+| `noise` | 1 | Synthetic disturbance multiplier from 0 to 5 |
+| `service_at` | 0.9 | Wear threshold from 0.5 to 1 |
+| `slew` | 0.1 | Maximum movement per running step from 0.001 to 0.1 |
+| `window`, `stable_windows` | 12, 2 | At least two observations per window and one passing window |
+| `max_rmse` | [1.2, 0.22, 0.0008] | Three positive finite bounds in output units |
+| `feature_cost`, `switch_margin` | 0.000002, 0.00005 | Selection penalty and improvement margin, each from 0 to 1 |
+| `learning_rate`, `forgetting` | 0.35, 0.995 | Readout rate from 0.001 to 1 and regression forgetting factor from 0.95 to 1 |
+
+Each fault needs a zero-based `start`, a positive `duration` ending within its period and an `effect` triple. The first two magnitudes range from 0 to 1 and the last from 0 to 0.2. Optional `ramp` ranges from zero through the duration. Overlapping effects add. `--stream` takes no positional hours or seed. `--compare` and `--report` reject `--state`.
+
+**Reading a run.** CSV includes `hour`, `load`, `speed`, `cooling`, `oil`, `temp_c`, `vibration_mm_s`, `wear`, three `pred_*` fields, `wear_12h`, `event`, `stable`, `active_units`, `active_mask`, three `window_*_rmse` fields and the three injected `fault_*` values. Summary fields include service and failure totals, alarm hours, peaks, resource means, availability, forecast errors, stable hours, first stable hour, stability losses, feature switches, mean active units and optional growth data.
+
+Stream replies give `alarm`, `service`, `controls` in speed, cooling, oil order, `if_running_next` in °C, mm/s and wear, `wear_12h`, `neural_features`, `active_units` as names, `stable`, `window_rmse` and optional `growth`. Feed the actual preceding controls even when they differ from the last recommendation.
 
 ### Stream observations locally
 
@@ -298,6 +476,8 @@ inputs: {a: 0.8, b: 0.6, c: 0.9, d: 0.7, e: 0.3, f: 0.5}
 - Edit inputs for each prediction. Run needs no CSV. It uses each file's saved weights and normalization, so changes to training settings apply to future creations only.
 - Use a new models directory when changing input order, names, target or units. Run reads every chain-*.json in filename order and fails on unreadable data or a mismatched schema. Move a file out to retire that chain. Only the default models directory is ignored by Git.
 
+`create` reports the new file, number of networks, initialization seed, epochs, best epoch and training RMSE. Use positive epochs and a positive finite learning rate. `run` reports the target, mean prediction, total networks and each chain's filename and prediction. The optional trace adds intermediate states per chain. Keep the exact input keys in the YAML. Training loads the CSV into memory. Fleet admission limits do not apply to numeric training, pump experiments or scalar ensembles.
+
 ### How values flow
 
 For inputs a, b, c, d the kernel computes s1 = net1(a, b), s2 = net2(s1, c), then s3 = net3(s2, d). Each stage has its own weights and combines a linear path with a single hidden layer. The linear paths start as a running mean. Training normalizes columns and propagates the final squared error through every stage using full-batch Adam. No intermediate labels are required.
@@ -320,7 +500,34 @@ The YAML argument defaults to `industry.yaml`. Snapshot paths resolve from the w
 
 Save refuses to overwrite an existing file. Restore validates the parameter order, target and snapshot members before installing the ensemble. Identical files can stay in place. If the directory has conflicting or extra chains, choose a fresh `models` directory in the YAML. Running `create` again trains a new ensemble member from scratch.
 
+## Troubleshooting and recovery
+
+| Symptom | What to check |
+|---|---|
+| An asset has no type match | Inspect `classification.evidence` and `skipped`. Supply a known control explicitly or use consistent dotted prefixes. Opaque keys can still train the model |
+| `Hour must increase per asset` | Check `fleet inventory`. Combine readings for the same hour and resume after the last accepted hour. Fleet mode does not backdate labels |
+| No neurons yet | Check `trained`, sample count, window size, signal variation, growth thresholds and available memory. A bias alone may explain the labels |
+| No tasks or unexpected deadlines | Use `fleet status`. Only supplied jobs are installed live. Calendar time does not advance an asset. Check last hour, first deadline, completions and latched alarms |
+| Skipped readings or rejected additions | Review the fleet budget, asset and input ceilings and available memory. Retry deferred readings on a later event. To change limits, start a new state path and replay retained source data |
+| Missing models or schema mismatch | Confirm the YAML directory, ordered parameter list, target and saved chain files. Run `create` or restore a compatible snapshot |
+| Checkpoint mismatch or corruption | Keep the original file untouched. Recover with the original mode and profile or a trusted backup. Model snapshots restore numeric ensembles only |
+| Stream stops | Read stderr. Check the parent directory, free disk space and write permissions. Scalar and pump modes stop on invalid input. Fleet mode reports individual input errors and continues |
+| Save latency dominates | Measure write and response times with realistic input bursts. Partition independent fleets into separate files and processes. Never point concurrent writers at one file |
+
+Back up the profile, executable version, retained telemetry, service records and latest checkpoint together. Store them privately. The files are ordinary local data. Limit filesystem access and use trusted input sources. The program does not supply a network service, authentication, encryption, a historian or a background scheduler.
+
+### Evaluate a new deployment
+
+1. Use a separate asset ID per machine and define what wear 0 and 1 mean. Keep units consistent. Reserve later observations for evaluation.
+2. Replay records chronologically into a fresh state path. Compare the pre-update estimate with each measured label and with a simple baseline such as the previous measurement.
+3. Count missed and false review alerts, time from first alert to inspection, overdue hours and missing limit inputs. Compare similar operating loads and service policies.
+4. Repeat with gaps, additional sensors, low memory and restarts. Check the resulting inventory and saved task queue. For a simulated benchmark, score only hidden-label rows against `true_wear`.
+5. Review suggested controls and tasks with the equipment owner before adopting a maintenance plan. Synthetic coefficients, catalog inspection hints and model confidence proxies are experimental.
+
 ## Verify
+
+The test suite exercises discovery and confirmation, dynamic parameter windows, checkpoint equivalence across restarts, overlapping inference and save failure, service scheduling, memory pressure, pump forecasts, numeric training and snapshot validation.
+
 
 ```sh
 cargo fmt --check
