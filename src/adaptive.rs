@@ -111,6 +111,12 @@ impl Layer {
             .iter()
             .fold(self.bias, |y, u| y + activation(u.id, x) * u.weight)
     }
+    // Append-only schemas preserve neuron IDs. Candidate scores need a full common window.
+    pub fn extend_inputs(&mut self, inputs: usize) {
+        assert!(inputs * 3 >= self.probes.len());
+        self.probes.resize(inputs * 3, [0.; 3]);
+        self.reset_window();
+    }
     pub fn reset_window(&mut self) {
         self.count = 0;
         self.sum = 0.;

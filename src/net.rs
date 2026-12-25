@@ -26,7 +26,7 @@ fn forward(w: &[f64], width: usize, x: &[f64], states: &mut [f64]) {
     for (i, p) in w.chunks_exact(width).enumerate() {
         let (a, b) = (states[i], x[i + 1]);
         let mut y = p[0] * a + p[1] * b + p[2];
-        for u in p[3..].chunks_exact(4) {
+        for u in p[3..].as_chunks::<4>().0 {
             y += u[3] * (u[0] * a + u[1] * b + u[2]).tanh();
         }
         states[i + 1] = y;
@@ -46,7 +46,12 @@ fn backward(w: &[f64], width: usize, x: &[f64], s: &[f64], mut delta: f64, g: &m
         d[1] += delta * b;
         d[2] += delta;
         let mut prev = delta * p[0];
-        for (u, du) in p[3..].chunks_exact(4).zip(d[3..].chunks_exact_mut(4)) {
+        for (u, du) in p[3..]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(d[3..].as_chunks_mut::<4>().0)
+        {
             let h = (u[0] * a + u[1] * b + u[2]).tanh();
             let dz = delta * u[3] * (1. - h * h);
             du[0] += dz * a;
@@ -84,7 +89,7 @@ impl Chain {
         for (i, p) in w.chunks_exact_mut(width).enumerate() {
             p[1] = 1. / (i + 2) as f64;
             p[0] = 1. - p[1];
-            for u in p[3..].chunks_exact_mut(4) {
+            for u in p[3..].as_chunks_mut::<4>().0 {
                 for z in &mut u[..3] {
                     *z = rng.gen_range(-0.6..0.6);
                 }

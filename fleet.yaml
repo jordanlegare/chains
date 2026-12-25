@@ -1,0 +1,16 @@
+observe_every: 2
+budget_kib: 4096
+reserve_mib: 64
+max_assets: 256
+max_inputs: 128
+growth: {window: 12, capacity: 8, grow_rmse: 0.04, min_gain: 0.0001}
+assets:
+  station-1:
+    control: pump
+    tasks:
+      seal: {interval: 48, threshold: 0.65}
+      calibration: {interval: 96, first_due: 24}
+  orbiter-1:
+    control: reaction-wheel
+    tasks:
+      bearing: {interval: 72, threshold: 0.55}

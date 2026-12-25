@@ -2,7 +2,7 @@
 
 **A Rust prediction kernel for numeric regression and adaptive maintenance experiments.**
 
-Chains builds one executable, `industry`. You can train a sequence of small neural networks on a CSV or watch a simulated pump learn from the difference between its forecasts and the next sensor readings.
+Chains builds one executable, `industry`. You can [manage a simulated fleet](#fleet-maintenance), train a sequence of small neural networks on a CSV or watch a simulated pump learn from the difference between its forecasts and the next sensor readings.
 
 The pump experiment asks a practical question. **Can a machine spend fewer hours in alarm without giving up too much output or using too much cooling and oil?** Replay the same disturbances under two policies, inspect what the model knew at each hour, and judge the trade-off yourself.
 
@@ -12,6 +12,7 @@ The pump experiment asks a practical question. **Can a machine spend fewer hours
 
 | Your starting point | Command | What you get |
 |---|---|---|
+| Multiple assets and changing telemetry | [`fleet simulate`, `fleet live` and `fleet status`](#fleet-maintenance) | Per-asset learning, discovery and maintenance schedules |
 | Ordered measurements and a known numeric target | [`create` and `run --trace`](#numeric-regression) | A scalar prediction averaged across saved chains, with intermediate values for debugging |
 | Named equipment readings with optional outcomes | [`live PROFILE --state FILE`](#persistent-online-learning) | Persistent online corrections and selected sensors |
 | A pump scenario in YAML | [`simulate --compare` or `--report`](#predictive-maintenance) | A paired experiment with alarm hours, servicing, speed, resource use and forecast errors |
@@ -26,6 +27,49 @@ cargo run --release --locked -- simulate 720 42 --compare
 ```
 
 Read `alarms` alongside `mean_speed`, `mean_cooling` and `mean_oil`. A lower alarm count may come with slower operation or higher resource use. [Generate the offline replay](#predictive-maintenance) to see when those trade-offs occur.
+
+## Fleet maintenance
+
+Build with `cargo build --release --locked` and run from the repository root.
+
+```sh
+./target/release/industry fleet catalog
+./target/release/industry fleet simulate fleet.yaml 120 --all > fleet-run.jsonl
+./target/release/industry fleet live fleet.yaml --state fleet.ckpt < fleet.jsonl
+./target/release/industry fleet status fleet.yaml --state fleet.ckpt
+```
+
+The [example profile](fleet.yaml) pairs a pump with an orbital reaction wheel. Omit `--all` to simulate only configured assets. With it, Chains adds one example per [catalog entry](controls.csv), each with a synthetic 96-hour inspection interval and 0.7 wear threshold. These values are for experiments only. Fleet mode never connects to equipment or sends commands.
+
+### Model a control
+
+The catalog maps examples to six families. Each synthetic asset follows a changing demand with a first-order lag. Wear reduces response and accumulates with stress from speed, flow, temperature error, travel, electrical load or sensor activity. At hour 12 a noisy drift input appears. Service on the hour after a task becomes due resets the whole asset's simulated wear. This simplification includes inspections. The simulation assumes unlimited service capacity.
+
+Set `observe_every` to the number of hours between wear labels (default 1). Compare `predicted_wear` with `true_wear` on rows where `wear` is null to evaluate estimates between observations. Both wear and plant signals are dimensionless. Equipment names share family equations. Validate a separate model and schedule for each real installation.
+
+For a new type, add a top-level list like this to a profile. Choose `rotary`, `thermal`, `motion`, `fluid`, `power` or `sensing`. Use the new control name in an asset or run with `--all`.
+
+```yaml
+controls:
+  - {control: reel, industry: cable, family: rotary, feedback: speed, inspection: tensioner}
+```
+
+### Stream observations and schedule work
+
+Start `fleet live` without input redirection for a continuous JSON Lines feed. The [sample feed](fleet.jsonl) registers a servo, detects an excursion and records a pump calibration. Use a fresh checkpoint for a replay. The final queue shows alignment due on line-3 and the next pump calibration at hour 121.
+
+- Each row needs an `asset` and a nonnegative integer `hour` strictly increasing for that asset. Combine same-hour events. New assets also need a `control` from the profile or catalog. Use `generic` for other equipment. Discovery uses incoming names only.
+- Supply numeric `inputs` with stable names and units. Each new signal appends a candidate to that asset's learner. Its first reading becomes the center and the scale is the larger of 1 and the absolute center. Missing readings use the center. New inputs restart the candidate scoring window and preserve learned weights. `selected` shows active inputs. Optional `wear` from 0 to 1 trains the model after prediction.
+- Use profile `tasks` or live `add_tasks` to define up to 32 unique jobs per asset. Each needs a positive hourly `interval`. The first deadline is one interval from hour zero for configured jobs or from registration for live jobs. Optional `first_due` specifies an absolute hour.
+- A measured wear `threshold` or raw input `limit` with `low`, `high` or both triggers at equality or beyond. The model's input budget does not restrict these checks. `unchecked` identifies tasks missing their limit input. Alarms persist until `completed` lists the job. Completion restarts its interval before evaluating that row's readings.
+- `due` lists mandatory work under the supplied rules. After at least one window of labels, `review` flags predicted threshold crossings on unlabeled input rows for human review. Estimates alone never trigger service. `status` sorts the saved schedule by alarm, due state, overdue hours and deadline. It uses each asset's last reported hour. Send periodic rows to advance time.
+- Use one writer per checkpoint. Every accepted row atomically saves the fleet before acknowledgment. Invalid rows produce an `error` response and streaming continues. Storage failures stop the process. A changed profile requires a new checkpoint.
+
+### Memory and throughput
+
+`budget_kib` limits estimated persistent model and schedule storage. Accounting reserves 2 KiB per asset, 64 bytes per permitted neuron and 512 bytes per signal or job. Set `max_assets` and per-asset `max_inputs` to bound discovery. New keys compete in lexical order within each row. `skipped` keys can be retried. Names are limited to 96 bytes and input lines to 64 KiB including the newline.
+
+Chains samples Linux MemAvailable and visible cgroup v2 root headroom when available. At or below `reserve_mib`, new assets and tasks are rejected, new inputs are skipped and neuron growth pauses. Existing models can still learn. When `available_bytes` is null only configured bounds apply. `estimated_bytes` excludes temporary buffers, profiles, allocator overhead and other process memory. It cannot guarantee uptime. Checkpoint writes scale with the entire fleet. For high rates, partition assets across independent processes and checkpoint paths.
 
 ## Persistent online learning
 

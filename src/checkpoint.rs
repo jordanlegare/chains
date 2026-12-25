@@ -7,9 +7,9 @@ use tempfile::NamedTempFile;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Record<T> {
+struct Record<T, P = Value> {
     version: u32,
-    profile: Value,
+    profile: P,
     state: T,
 }
 
@@ -22,7 +22,8 @@ impl Store {
     pub fn open<T: DeserializeOwned>(path: PathBuf, profile: Value) -> Result<(Self, Option<T>)> {
         let state = if path.try_exists()? {
             let r: Record<T> =
-                serde_json::from_slice(&fs::read(&path)?).context("Invalid checkpoint")?;
+                serde_json::from_reader(std::io::BufReader::new(fs::File::open(&path)?))
+                    .context("Invalid checkpoint")?;
             ensure!(
                 r.version == 1 && r.profile == profile,
                 "Checkpoint version or equipment profile mismatch"
@@ -43,14 +44,17 @@ impl Store {
     pub fn save<T: Serialize>(&mut self, state: &T) -> Result<()> {
         let mut tmp =
             NamedTempFile::new_in(self.path.parent().context("Missing checkpoint directory")?)?;
+        let mut writer = std::io::BufWriter::new(&mut tmp);
         serde_json::to_writer(
-            &mut tmp,
+            &mut writer,
             &Record {
                 version: 1,
-                profile: self.profile.clone(),
+                profile: &self.profile,
                 state,
             },
         )?;
+        std::io::Write::flush(&mut writer)?;
+        drop(writer);
         tmp.as_file().sync_all()?;
         if self.existing {
             tmp.persist(&self.path)?;

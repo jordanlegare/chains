@@ -1,0 +1,608 @@
+//! Read-only fleet telemetry and synthetic lifecycle experiments.
+mod simulation;
+use crate::{
+    adaptive::{Growth, Layer},
+    checkpoint::Store,
+};
+use anyhow::{ensure, Context, Result};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::{self, BufRead, Read, Write},
+    path::PathBuf,
+};
+
+type Map<T> = BTreeMap<String, T>;
+const MAX_LINE: usize = 65536;
+const MAX_TASKS: usize = 32;
+const ENTRY_BYTES: usize = 512;
+fn asset_bytes(c: &Config) -> usize {
+    2048 + c.growth.capacity * 64
+}
+const MAX_HOUR: u64 = u64::MAX / 2;
+
+#[derive(Serialize, Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+enum Family {
+    Rotary,
+    Thermal,
+    Fluid,
+    Motion,
+    Power,
+    Sensing,
+}
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+struct Control {
+    control: String,
+    industry: String,
+    family: Family,
+    feedback: String,
+    inspection: String,
+}
+fn catalog() -> Result<Map<Control>> {
+    let mut controls = Map::new();
+    for record in csv::Reader::from_reader(include_bytes!("../controls.csv").as_slice())
+        .deserialize::<Control>()
+    {
+        let c = record?;
+        ensure!(
+            controls.insert(c.control.clone(), c).is_none(),
+            "Duplicate control"
+        );
+    }
+    Ok(controls)
+}
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Limit {
+    input: String,
+    low: Option<f64>,
+    high: Option<f64>,
+}
+impl Limit {
+    fn valid(&self) -> bool {
+        name(&self.input)
+            && (self.low.is_some() || self.high.is_some())
+            && self.low.into_iter().chain(self.high).all(|v| v.is_finite())
+            && self.low.zip(self.high).is_none_or(|(l, h)| l < h)
+    }
+    fn triggered(&self, v: f64) -> bool {
+        self.low.is_some_and(|l| v <= l) || self.high.is_some_and(|h| v >= h)
+    }
+}
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Task {
+    limit: Option<Limit>,
+    interval: u64,
+    first_due: Option<u64>,
+    threshold: Option<f64>,
+}
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+struct Plan {
+    control: String,
+    #[serde(default)]
+    tasks: Map<Task>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct Config {
+    observe_every: u64,
+    budget_kib: usize,
+    reserve_mib: u64,
+    max_assets: usize,
+    max_inputs: usize,
+    controls: Vec<Control>,
+    assets: Map<Plan>,
+    growth: Growth,
+}
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            observe_every: 1,
+            budget_kib: 16384,
+            reserve_mib: 64,
+            max_assets: 1024,
+            max_inputs: 256,
+            controls: vec![],
+            assets: Map::new(),
+            growth: Growth::default(),
+        }
+    }
+}
+fn name(s: &str) -> bool {
+    !s.trim().is_empty() && s.len() <= 96 && !s.chars().any(char::is_control)
+}
+fn validate_tasks(tasks: &Map<Task>) -> Result<()> {
+    ensure!(tasks.len() <= MAX_TASKS, "Too many tasks");
+    for (id, t) in tasks {
+        ensure!(
+            name(id)
+                && (1..=MAX_HOUR).contains(&t.interval)
+                && t.first_due.unwrap_or_default() <= MAX_HOUR
+                && t.limit.as_ref().is_none_or(Limit::valid)
+                && t.threshold.is_none_or(|v| (0.0..=1.).contains(&v)),
+            "Invalid task {id}"
+        );
+    }
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Job {
+    task: Task,
+    due: u64,
+    alarm: bool,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Signal {
+    key: String,
+    center: f64,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Asset {
+    control: String,
+    jobs: Map<Job>,
+    signals: Vec<Signal>,
+    layer: Layer,
+    hour: Option<u64>,
+}
+impl Asset {
+    fn new(control: String) -> Self {
+        Self {
+            control,
+            jobs: Map::new(),
+            signals: vec![],
+            layer: Layer::new(0),
+            hour: None,
+        }
+    }
+    fn schedule(&mut self, tasks: Map<Task>, hour: u64) {
+        for (id, task) in tasks {
+            let due = task.first_due.unwrap_or(hour + task.interval);
+            self.jobs.insert(
+                id,
+                Job {
+                    task,
+                    due,
+                    alarm: false,
+                },
+            );
+        }
+    }
+    // Conservative admission accounting, including space for future active units.
+    fn bytes(&self, c: &Config) -> usize {
+        asset_bytes(c) + (self.jobs.len() + self.signals.len()) * ENTRY_BYTES
+    }
+    fn validate(&self, c: &Config, controls: &Map<Control>) -> Result<()> {
+        ensure!(
+            controls.contains_key(&self.control)
+                && self.hour.unwrap_or_default() <= MAX_HOUR
+                && self.signals.len() <= c.max_inputs,
+            "Invalid saved asset"
+        );
+        let mut seen = BTreeSet::new();
+        ensure!(
+            self.signals
+                .iter()
+                .all(|s| name(&s.key) && seen.insert(&s.key) && s.center.abs() <= 1e100),
+            "Invalid saved signals"
+        );
+        validate_tasks(
+            &self
+                .jobs
+                .iter()
+                .map(|(k, j)| (k.clone(), j.task.clone()))
+                .collect(),
+        )?;
+        self.layer.validate(self.signals.len(), &c.growth)
+    }
+}
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct Event {
+    asset: String,
+    hour: u64,
+    control: Option<String>,
+    wear: Option<f64>,
+    #[serde(default)]
+    inputs: Map<f64>,
+    #[serde(default)]
+    add_tasks: Map<Task>,
+    #[serde(default)]
+    completed: Vec<String>,
+}
+
+// Linux exposes reclaimable host memory and, on many containers, a tighter cgroup limit.
+fn available() -> Option<u64> {
+    let host = fs::read_to_string("/proc/meminfo").ok().and_then(|s| {
+        s.lines().find_map(|l| {
+            l.strip_prefix("MemAvailable:")?
+                .split_whitespace()
+                .next()?
+                .parse::<u64>()
+                .ok()?
+                .checked_mul(1024)
+        })
+    });
+    let read = |file: &str| fs::read_to_string(file).ok()?.trim().parse::<u64>().ok();
+    let group = read("/sys/fs/cgroup/memory.max")
+        .zip(read("/sys/fs/cgroup/memory.current"))
+        .map(|(limit, used)| limit.saturating_sub(used));
+    host.into_iter().chain(group).min()
+}
+
+struct Update {
+    due: Vec<String>,
+    row: Value,
+}
+impl Update {
+    fn output(mut self) -> Value {
+        self.row["due"] = json!(self.due);
+        self.row
+    }
+}
+struct Fleet {
+    c: Config,
+    controls: Map<Control>,
+    assets: Map<Asset>,
+    used: usize,
+}
+impl Fleet {
+    fn new(c: Config, controls: Map<Control>, saved: Option<Map<Asset>>) -> Result<Self> {
+        c.growth.validate()?;
+        ensure!(
+            c.observe_every > 0
+                && (1..=1048576).contains(&c.budget_kib)
+                && c.reserve_mib <= 1048576
+                && (1..=65536).contains(&c.max_assets)
+                && (1..=4096).contains(&c.max_inputs),
+            "Invalid fleet limits"
+        );
+        let restoring = saved.is_some();
+        let mut assets = saved.unwrap_or_default();
+        for (id, p) in &c.assets {
+            validate_tasks(&p.tasks)?;
+            ensure!(
+                !restoring || assets.contains_key(id),
+                "Missing configured asset {id}"
+            );
+            let a = assets.entry(id.clone()).or_insert_with(|| {
+                let mut a = Asset::new(p.control.clone());
+                a.schedule(p.tasks.clone(), 0);
+                a
+            });
+            ensure!(
+                a.control == p.control
+                    && p.tasks
+                        .iter()
+                        .all(|(k, t)| a.jobs.get(k).is_some_and(|j| j.task == *t)),
+                "Saved control or tasks mismatch"
+            );
+        }
+        ensure!(assets.len() <= c.max_assets, "Asset limit exceeded");
+        let mut used = 0;
+        for (id, a) in &assets {
+            ensure!(name(id), "Invalid asset name");
+            a.validate(&c, &controls)
+                .with_context(|| format!("Invalid asset {id}"))?;
+            used += a.bytes(&c);
+            ensure!(used <= c.budget_kib * 1024, "Fleet exceeds budget");
+        }
+        Ok(Self {
+            c,
+            controls,
+            assets,
+            used,
+        })
+    }
+    fn update(&mut self, e: Event, free: Option<u64>) -> Result<Update> {
+        let c = &self.c;
+        ensure!(
+            name(&e.asset) && e.hour <= MAX_HOUR && e.wear.is_none_or(|w| (0.0..=1.).contains(&w)),
+            "Invalid asset, hour or wear"
+        );
+        ensure!(
+            e.inputs.iter().all(|(k, v)| name(k) && v.abs() <= 1e100),
+            "Invalid input"
+        );
+        validate_tasks(&e.add_tasks)?;
+        let old = self.assets.get(&e.asset);
+        let control = old
+            .map(|a| a.control.as_str())
+            .or(e.control.as_deref())
+            .context("New asset needs control")?;
+        ensure!(
+            self.controls.contains_key(control)
+                && e.control.as_deref().is_none_or(|k| k == control),
+            "Unknown or changed control"
+        );
+        ensure!(
+            old.and_then(|a| a.hour).is_none_or(|h| h < e.hour),
+            "Hour must increase per asset"
+        );
+        ensure!(
+            old.is_some() || self.assets.len() < c.max_assets,
+            "Asset limit reached"
+        );
+        ensure!(
+            e.completed.iter().collect::<BTreeSet<_>>().len() == e.completed.len()
+                && e.completed
+                    .iter()
+                    .all(|k| old.is_some_and(|a| a.jobs.contains_key(k))),
+            "Unknown or repeated completion"
+        );
+        ensure!(
+            old.is_none_or(|a| a.jobs.len() + e.add_tasks.len() <= MAX_TASKS
+                && e.add_tasks.keys().all(|k| !a.jobs.contains_key(k))),
+            "Duplicate or excess tasks"
+        );
+
+        let headroom = free.map_or(u64::MAX, |n| n.saturating_sub(c.reserve_mib * 1048576));
+        let pressure = headroom == 0;
+        let extra =
+            if old.is_none() { asset_bytes(c) } else { 0 } + ENTRY_BYTES * e.add_tasks.len();
+        ensure!(
+            extra as u64 <= headroom && self.used + extra <= c.budget_kib * 1024,
+            "Insufficient memory for asset or tasks"
+        );
+        // All fallible event checks precede mutation.
+        self.used += extra;
+        let control = control.to_owned();
+        let a = self
+            .assets
+            .entry(e.asset.clone())
+            .or_insert_with(|| Asset::new(control));
+        a.hour = Some(e.hour);
+        a.schedule(e.add_tasks, e.hour);
+        for k in &e.completed {
+            let j = a.jobs.get_mut(k).unwrap();
+            j.due = e.hour + j.task.interval;
+            j.alarm = false;
+        }
+        let mut added = vec![];
+        let mut skipped = vec![];
+        let known: BTreeSet<_> = a.signals.iter().map(|s| s.key.as_str()).collect();
+        for (key, &center) in &e.inputs {
+            if known.contains(key.as_str()) {
+                continue;
+            }
+            if (extra + ENTRY_BYTES * (added.len() + 1)) as u64 > headroom
+                || known.len() + added.len() >= c.max_inputs
+                || self.used + ENTRY_BYTES > c.budget_kib * 1024
+            {
+                skipped.push(key);
+            } else {
+                self.used += ENTRY_BYTES;
+                added.push(Signal {
+                    key: key.clone(),
+                    center,
+                });
+            }
+        }
+        let discovered: Vec<_> = added.iter().map(|s| s.key.clone()).collect();
+        if !added.is_empty() {
+            a.signals.extend(added);
+            a.layer.extend_inputs(a.signals.len());
+        }
+        let x: Vec<_> = a
+            .signals
+            .iter()
+            .map(|s| {
+                (e.inputs.get(&s.key).copied().unwrap_or(s.center) - s.center)
+                    / s.center.abs().max(1.)
+            })
+            .collect();
+        let prediction = a.layer.predict(&x);
+        let estimate = prediction.clamp(0., 1.);
+        let trained = a.layer.samples >= c.growth.window as u64;
+        if let Some(w) = e.wear {
+            let mut growth = c.growth.clone();
+            if pressure {
+                growth.capacity = 0;
+            }
+            a.layer.learn(&x, w - prediction, &growth);
+        }
+        let mut due = vec![];
+        let mut review = vec![];
+        let mut unchecked = vec![];
+        for (id, j) in &mut a.jobs {
+            if let Some(limit) = &j.task.limit {
+                match e.inputs.get(&limit.input) {
+                    Some(&v) => j.alarm |= limit.triggered(v),
+                    None => unchecked.push(id),
+                }
+            }
+            if j.task
+                .threshold
+                .is_some_and(|t| e.wear.is_some_and(|w| w >= t))
+            {
+                j.alarm = true;
+            }
+            if j.alarm || e.hour >= j.due {
+                due.push(id.clone());
+            } else if trained
+                && e.wear.is_none()
+                && e.inputs.len() > skipped.len()
+                && j.task.threshold.is_some_and(|t| estimate >= t)
+            {
+                review.push(id);
+            }
+        }
+        let labels: Vec<_> = a.signals.iter().map(|s| s.key.as_str()).collect();
+        let selected: Vec<_> = a.layer.neurons(&labels).map(|(k, _)| k).collect();
+        Ok(Update {
+            due,
+            row: json!({"review":review,"unchecked":unchecked,"asset":e.asset,"control":a.control,"hour":e.hour,"wear":e.wear,"predicted_wear":estimate,
+            "samples":a.layer.samples,"selected":selected,"discovered":discovered,"skipped":skipped,
+            "inputs":labels.len(),"completed":e.completed,"next_due":a.jobs.values().map(|j|j.due).min(),
+            "estimated_bytes":self.used,"available_bytes":free,"pressure":pressure}),
+        })
+    }
+}
+
+fn status(f: &Fleet, out: &mut impl Write) -> Result<()> {
+    let mut rows = vec![];
+    for (asset, a) in &f.assets {
+        for (task, j) in &a.jobs {
+            let overdue = a.hour.unwrap_or(0).saturating_sub(j.due);
+            let due = j.alarm || a.hour.unwrap_or(0) >= j.due;
+            rows.push((
+                !j.alarm,
+                !due,
+                std::cmp::Reverse(overdue),
+                j.due,
+                asset,
+                task,
+            ));
+        }
+    }
+    rows.sort();
+    for (normal, pending, std::cmp::Reverse(overdue), due, asset, task) in rows {
+        writeln!(
+            out,
+            "{}",
+            json!({"asset":asset,"task":task,"due_hour":due,"due":!pending,"condition_alarm":!normal,"overdue_hours":overdue,"last_hour":f.assets[asset].hour})
+        )?;
+    }
+    Ok(())
+}
+
+fn stream(
+    f: &mut Fleet,
+    store: &mut Store,
+    mut input: impl BufRead,
+    mut out: impl Write,
+) -> Result<()> {
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        let n = input
+            .by_ref()
+            .take(MAX_LINE as u64 + 1)
+            .read_until(b'\n', &mut buf)?;
+        if n == 0 {
+            break;
+        }
+        let result = if n > MAX_LINE {
+            if !buf.ends_with(b"\n") {
+                input.skip_until(b'\n')?;
+            }
+            Err(anyhow::anyhow!("Event exceeds 64 KiB"))
+        } else {
+            serde_json::from_slice(&buf)
+                .map_err(anyhow::Error::from)
+                .and_then(|e| f.update(e, available()))
+        };
+        let reply = match result {
+            Ok(row) => {
+                store.save(&f.assets)?;
+                row.output()
+            }
+            Err(err) => json!({"error":err.to_string()}),
+        };
+        writeln!(out, "{reply}")?;
+        out.flush()?;
+    }
+    Ok(())
+}
+
+pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
+    let usage="Usage: industry fleet catalog | simulate PROFILE HOURS [--all] | live|status PROFILE --state FILE";
+    let mode = args.next().context(usage)?;
+    let mut controls = catalog()?;
+    let mut out = io::stdout().lock();
+    if mode == "catalog" {
+        ensure!(args.next().is_none(), "{usage}");
+        for c in controls.values() {
+            writeln!(out, "{}", serde_json::to_string(c)?)?;
+        }
+        return Ok(());
+    }
+    let file = args.next().context(usage)?;
+    let config: Config = serde_yaml::from_reader(fs::File::open(file)?)?;
+    for item in &config.controls {
+        ensure!(
+            [
+                &item.control,
+                &item.industry,
+                &item.feedback,
+                &item.inspection
+            ]
+            .into_iter()
+            .all(|s| name(s))
+                && !matches!(item.feedback.as_str(), "stress" | "demand" | "drift")
+                && controls
+                    .insert(item.control.clone(), item.clone())
+                    .is_none(),
+            "Invalid or duplicate custom control"
+        );
+    }
+    if mode == "simulate" {
+        let hours = args.next().context(usage)?.parse::<u64>()?;
+        let flag = args.next();
+        ensure!(
+            hours > 0
+                && hours <= MAX_HOUR
+                && flag.as_deref().is_none_or(|v| v == "--all")
+                && args.next().is_none(),
+            "{usage}"
+        );
+        return simulation::run(config, controls, hours, flag.is_some(), out);
+    }
+    ensure!(
+        matches!(mode.as_str(), "live" | "status") && args.next().as_deref() == Some("--state"),
+        "{usage}"
+    );
+    let path = PathBuf::from(args.next().context(usage)?);
+    ensure!(args.next().is_none(), "{usage}");
+    let (mut store, saved) = Store::open(path, json!({"fleet_v1":config}))?;
+    ensure!(mode != "status" || saved.is_some(), "No saved fleet");
+    let mut fleet = Fleet::new(config, controls, saved)?;
+    if mode == "status" {
+        status(&fleet, &mut out)
+    } else {
+        stream(&mut fleet, &mut store, io::stdin().lock(), out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn pressure_pauses_discovery_without_stopping_updates() {
+        let mut f = Fleet::new(Config::default(), catalog().unwrap(), None).unwrap();
+        let event = |hour| Event {
+            asset: "x".into(),
+            hour,
+            control: Some("motor".into()),
+            inputs: Map::from([("a".into(), 1.)]),
+            wear: Some(0.3),
+            ..Default::default()
+        };
+        assert!(f.update(event(0), Some(1)).is_err());
+        f.update(
+            Event {
+                inputs: Map::new(),
+                ..event(0)
+            },
+            None,
+        )
+        .unwrap();
+        let row = f.update(event(1), Some(1)).unwrap().output();
+        assert_eq!(row["skipped"], json!(["a"]));
+        assert_eq!(row["samples"], 2);
+        assert_eq!(
+            f.update(event(2), Some(u64::MAX)).unwrap().output()["discovered"],
+            json!(["a"])
+        );
+    }
+}

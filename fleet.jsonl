@@ -1,0 +1,6 @@
+{"asset":"station-1","hour":0,"inputs":{"flow":0.6,"rpm":1250},"wear":0.12}
+{"asset":"orbiter-1","hour":0,"inputs":{"momentum":0.3},"wear":0.15}
+{"asset":"line-3","control":"servo","hour":5,"add_tasks":{"alignment":{"interval":40,"limit":{"input":"error_mm","high":0.7}}},"inputs":{"error_mm":0.2}}
+{"asset":"station-1","hour":24,"inputs":{"rpm":1270,"vibration":0.3}}
+{"asset":"line-3","hour":6,"inputs":{"error_mm":0.8}}
+{"asset":"station-1","hour":25,"completed":["calibration"],"inputs":{"flow":0.5},"wear":0.2}
