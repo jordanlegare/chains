@@ -15,16 +15,23 @@ pub(super) const NAMES: [&str; N] = [
 
 // All 256 subsets share readout weights. Score each correction with the
 // weights frozen at prediction time, before fitting that target.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Selection {
-    loss: [f64; SUBSETS],
+    loss: Vec<f64>,
     samples: usize,
     pub switches: usize,
 }
 impl Selection {
+    pub fn validate(&self, c: &Config) -> Result<()> {
+        ensure!(
+            self.loss.len() == SUBSETS && self.samples < c.window,
+            "Invalid feature selection state"
+        );
+        Ok(())
+    }
     pub fn new() -> Self {
         Self {
-            loss: [0.; SUBSETS],
+            loss: vec![0.; SUBSETS],
             samples: 0,
             switches: 0,
         }
@@ -82,7 +89,7 @@ pub(super) fn rmse(sums: State, n: usize) -> State {
     units(sums.map(|x| (x / n.max(1) as f64).sqrt()))
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub(super) struct Monitor {
     errors: State,
     samples: usize,
@@ -92,6 +99,13 @@ pub(super) struct Monitor {
     pub drops: usize,
 }
 impl Monitor {
+    pub fn validate(&self, c: &Config) -> Result<()> {
+        ensure!(
+            self.samples < c.window && self.stable == (self.good >= c.stable_windows),
+            "Invalid stability state"
+        );
+        Ok(())
+    }
     pub fn reset(&mut self) {
         self.drops += usize::from(self.stable);
         *self = Self {

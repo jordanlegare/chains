@@ -1,0 +1,11 @@
+# Train the base once with industry create industry.yaml.
+asset: numeric-example
+ensemble: industry.yaml
+inputs:
+  - {name: a, center: 0.5, scale: 0.3}
+  - {name: b, center: 0.5, scale: 0.3}
+  - {name: c, center: 0.5, scale: 0.3}
+  - {name: d, center: 0.5, scale: 0.3}
+  - {name: e, center: 0.5, scale: 0.3}
+  - {name: f, center: 0.5, scale: 0.3}
+target: {name: score, center: 0.5, scale: 0.2}

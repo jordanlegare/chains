@@ -1,7 +1,7 @@
 use super::*;
 use serde::Deserialize;
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Fault {
     start: usize,
@@ -12,9 +12,11 @@ struct Fault {
     effect: State,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Config {
+    pub asset: String,
+    pub growth: Option<Growth>,
     pub hours: usize,
     pub seed: u64,
     pub window: usize,
@@ -34,6 +36,8 @@ pub(super) struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            asset: "pump".into(),
+            growth: None,
             hours: 720,
             seed: 42,
             window: 12,
@@ -58,6 +62,10 @@ impl Default for Config {
 }
 impl Config {
     pub fn validate(&self) -> Result<()> {
+        ensure!(!self.asset.trim().is_empty(), "Missing asset ID");
+        if let Some(c) = &self.growth {
+            c.validate()?;
+        }
         ensure!(
             self.hours > 0 && self.period > 0 && self.window >= 2 && self.stable_windows > 0,
             "Invalid run length, period or stability window"

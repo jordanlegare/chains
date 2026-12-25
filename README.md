@@ -6,13 +6,14 @@ Chains builds one executable, `industry`. You can train a sequence of small neur
 
 The pump experiment asks a practical question. **Can a machine spend fewer hours in alarm without giving up too much output or using too much cooling and oil?** Replay the same disturbances under two policies, inspect what the model knew at each hour, and judge the trade-off yourself.
 
-[Run the simulator](#predictive-maintenance) · [Explore the architecture](#kernel-architecture) · [Find an industry use case](#industry-pilots) · [Plan an IoT pilot](#industrial-iot-adoption) · [See the roadmap](#where-the-kernel-could-grow)
+[Try online learning](#persistent-online-learning) · [Run the simulator](#predictive-maintenance) · [Explore the architecture](#kernel-architecture) · [Find an industry use case](#industry-pilots) · [Plan an IoT pilot](#industrial-iot-adoption) · [See the roadmap](#where-the-kernel-could-grow)
 
 ## What the kernel can do today
 
 | Your starting point | Command | What you get |
 |---|---|---|
 | Ordered measurements and a known numeric target | [`create` and `run --trace`](#numeric-regression) | A scalar prediction averaged across saved chains, with intermediate values for debugging |
+| Named equipment readings with optional outcomes | [`live PROFILE --state FILE`](#persistent-online-learning) | Persistent online corrections and selected sensors |
 | A pump scenario in YAML | [`simulate --compare` or `--report`](#predictive-maintenance) | A paired experiment with alarm hours, servicing, speed, resource use and forecast errors |
 | A sequence of hourly pump observations | [`simulate --stream`](#stream-observations-locally) | One JSON recommendation per observation, including predicted wear, active inputs and stability |
 
@@ -26,9 +27,54 @@ cargo run --release --locked -- simulate 720 42 --compare
 
 Read `alarms` alongside `mean_speed`, `mean_cooling` and `mean_oil`. A lower alarm count may come with slower operation or higher resource use. [Generate the offline replay](#predictive-maintenance) to see when those trade-offs occur.
 
+## Persistent online learning
+
+Build with `cargo build --release --locked`. The [motor profile](motor.yaml) predicts bearing temperature from three named inputs. It starts at the configured target center and needs no CSV. Run these two processes from the same directory.
+
+```sh
+printf '%s\n' '{"inputs":{"load_pct":75,"ambient_c":22,"vibration_mm_s":3},"actual":70}' |
+  ./target/release/industry live motor.yaml --state motor.adaptive.json
+printf '%s\n' '{"inputs":{"load_pct":75,"ambient_c":22,"vibration_mm_s":3}}' |
+  ./target/release/industry live motor.yaml --state motor.adaptive.json
+```
+
+With a new checkpoint the first prediction is 60 °C. The next is 61.2 °C. Each JSON line returns the prediction **before** learning from that row. Supply `actual` for the corresponding inputs to train. Omit it for read-only prediction. Statistics and neuron lists reflect the completed update. For delayed labels, resubmit the original inputs with their outcome once. Duplicate labeled records train twice.
+
+### Choose the starting model
+
+- **New equipment** — copy [motor.yaml](motor.yaml), choose a unique asset ID and define 1–1024 inputs and one target in consistent units. The layer uses (reading − center) / scale. Scales must be positive. Each row must have exactly the configured inputs. Start a fresh checkpoint when changing the schema or settings.
+- **Existing numeric chains** — [live.yaml](live.yaml) references the ensemble configuration relative to the profile. Names, order and target must match. The first labeled update saves the frozen ensemble with its adaptive correction. Subsequent launches use that copy even if new chains have been created. The original chain files remain unchanged.
+- **Simulated pump** — [pump-live.yaml](pump-live.yaml) enables a separate growing correction for temperature, vibration and wear. The existing pump physics and hourly input contract still apply. Other pump profiles can opt in with `growth: {}`. Ordinary numeric `run` and default pump experiments retain their earlier behavior.
+
+```sh
+./target/release/industry create industry.yaml
+printf '%s\n' '{"inputs":{"a":0.8,"b":0.6,"c":0.9,"d":0.7,"e":0.3,"f":0.5},"actual":0.7}' |
+  ./target/release/industry live live.yaml --state chains.adaptive.json
+
+# Continue the same synthetic experiment in two chunks
+./target/release/industry simulate 181 --config pump-live.yaml --state sim.adaptive.json > first.csv
+./target/release/industry simulate 539 --config pump-live.yaml --state sim.adaptive.json > next.csv
+
+# Replay hourly observations with a separate checkpoint
+printf '%s\n' '[43,1.6,0.04,1,0,0,0]' '[49,2,0.05,1,0.8,0.4,0.6]' |
+  ./target/release/industry simulate --stream --config pump-live.yaml --state pump.adaptive.json
+```
+
+### How neurons grow and retire
+
+The [shared layer](src/adaptive.rs) starts with a trainable bias. Normalized updates adjust its weights at each labeled observation. Every `window` samples it scores three tanh offsets per input against the residual error. When normalized RMSE exceeds `grow_rmse` and estimated mean squared error improvement exceeds `min_gain`, it can add one neuron. It keeps at most one per input up to `capacity`. A neuron retires when its estimated removal cost stays below one quarter of `min_gain` for `patience` windows. The `rate` controls weight updates. Selected inputs indicate predictive usefulness on recent data, not causation.
+
+For scalar streams, inspect `selected_inputs`, `neurons` (input and offset), `added`, `retired` and `window_rmse` in target units. Pump stream responses and simulation summaries expose `growth` in temperature, vibration, wear order. Growth thresholds use scales of 1.2 °C, 0.24 mm/s and 0.001 wear fraction. The original pump feature mask and replay input count describe the original correction only. Growth changes clear forecast stability.
+
+### Restart behavior
+
+Use a separate private state path per asset and mode, with one writer per file. Paths resolve from the working directory. The [checkpoint writer](src/checkpoint.rs) replaces the file atomically after each labeled scalar observation, each accepted pump stream reading or each successfully completed CSV chunk. A stream restart retains the pending forecast. Send zero controls after a break to skip learning across the gap. A CSV restart retains plant state, hour and random generator position. Each chunk has its own header and summary. Only its duration can change. Paired comparisons and reports always start fresh.
+
+Checkpoints contain model data and are distinct from portable numeric snapshots. Reusing a path with an incompatible profile or version fails. Keep backups. The full state is rewritten on each save, so measure storage latency for large ensembles. These CPU experiments provide no hard real-time scheduling or device actuation.
+
 ## Kernel architecture
 
-[The CLI](src/main.rs) dispatches to two prediction paths. They share a Rust executable and configuration conventions. Each path has its own model, training cycle and state.
+[The CLI](src/main.rs) dispatches to two prediction paths. Both can use the same adaptive correction and checkpoint code. Each path has its own model, training cycle and state.
 
 ```mermaid
 flowchart TD
@@ -36,6 +82,10 @@ flowchart TD
     CLI --> P["Pump simulation"]
     N --> C["Two inputs to one scalar per stage"]
     C --> E["Average saved chains"]
+    E --> L["Optional live correction"]
+    CLI --> L
+    L --> K["Per-asset checkpoint"]
+    F --> K
     P --> S["Hourly observations"]
     S --> F["Forecast and adapt"]
     F --> D["Simulated action or JSON advice"]
@@ -44,7 +94,7 @@ flowchart TD
 - **Numeric chains** combine two inputs, then pass the result and the next parameter to another network. This keeps each [stage](src/net.rs) small. Input order matters because each stage passes only one number forward.
 - **Predictive maintenance** starts with a [nominal pump model](src/maintenance.rs) and learns corrections while the simulation runs. It can change which inputs contribute to those corrections without rebuilding the executable or retraining a saved numeric chain.
 
-[Save and restore](#save-and-restore-from-the-cli) preserves the numeric ensemble. The pump learns in memory and starts fresh on each launch. Both paths run on the CPU. The pump uses two workers to plan and learn in parallel.
+[Save and restore](#save-and-restore-from-the-cli) preserves the numeric ensemble. Use `--state` to resume pump learning. Both paths run on the CPU. The pump uses two workers to plan and learn in parallel.
 
 ### Inside one pump hour
 
@@ -108,7 +158,7 @@ flowchart TD
 
 | Proposed extension | Why it matters | How to evaluate it |
 |---|---|---|
-| Versioned pump checkpoints | Preserve learned behavior across gateway restarts | Compare a resumed run with an uninterrupted replay, including forecasts and input selection |
+| Checkpoint rotation | Recover a previous model after bad observations | Replay the same data after rollback and compare errors |
 | Timestamped telemetry and asset profiles | Support different sampling rates, sensor sets and units without mixing machines | Replay delayed, duplicate and missing readings across two assets |
 | Wear estimation and forecast intervals | Make uncertainty visible when damage cannot be observed every hour | Measure interval coverage and warning lead time against later inspections |
 | Cost and production constraints | Prevent a policy from looking successful simply because it slows the machine | Compare alarm hours and maintenance cost at equal delivered output |
@@ -146,7 +196,7 @@ Results are scenario dependent. In this run adaptive control reduced alarms at l
 
 ### Learning and stability
 
-At startup three recursive least squares regressors fit 128 nominal synthetic transitions. Two CPU workers then plan and learn in parallel. Each new measurement scores the previous model using the actual controls applied. Updates to regression weights and the neural correction take effect on the next tick. State stays in memory for one run.
+At startup three recursive least squares regressors fit 128 nominal synthetic transitions. Two CPU workers then plan and learn in parallel. Each new measurement scores the previous model using the actual controls applied. Updates to regression weights and the neural correction take effect on the next tick. Without a checkpoint, state stays in memory for one run.
 
 The regressors keep all nine terms. A tanh layer with trainable readouts starts with bias and three sensor terms active. Every `window` observations, the simulator compares all 256 subsets of the eight optional corrections using their errors before training on each target. The score sums mean squared errors in normalized units plus `feature_cost` per optional term. A change must improve the score by more than `switch_margin`. Inactive readouts keep learning. `learning_rate` controls the normalized readout updates and `forgetting` discounts older regression data.
 

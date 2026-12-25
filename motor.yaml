@@ -1,0 +1,7 @@
+asset: conveyor-motor-01
+inputs:
+  - {name: load_pct, center: 50, scale: 25}
+  - {name: ambient_c, center: 22, scale: 8}
+  - {name: vibration_mm_s, center: 3, scale: 2}
+target: {name: bearing_c, center: 60, scale: 10}
+growth: {window: 16, capacity: 8, rate: 0.12, grow_rmse: 0.12, min_gain: 0.001, patience: 3}

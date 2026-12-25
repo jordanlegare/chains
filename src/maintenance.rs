@@ -1,11 +1,15 @@
 //! Closed-loop synthetic pump experiment. One tick represents one operating hour.
 mod adaptation;
 mod config;
+use crate::{
+    adaptive::{Growth, Layer},
+    checkpoint::Store,
+};
 use adaptation::{rmse, Monitor, Selection, NAMES};
 use anyhow::{ensure, Context, Result};
 use config::Config;
 use rand::{rngs::StdRng, Rng, SeedableRng};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::array::from_fn;
 use std::io::Write;
@@ -40,8 +44,14 @@ fn dot(a: &Features, b: &Features) -> f64 {
 }
 
 // Recursive least squares with a shared inverse covariance for three outputs.
-#[derive(Clone)]
+const OUTPUT_SCALE: State = [0.02, 0.03, 0.001];
+fn scaled(f: Features) -> [f64; N - 1] {
+    from_fn(|i| 2. * f[i + 1] - 1.)
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 struct Model {
+    layers: Option<[Layer; 3]>,
     weights: [Features; 3],
     residual: [Features; 3],
     active: [bool; N],
@@ -50,6 +60,7 @@ struct Model {
 impl Model {
     fn start() -> Self {
         let mut model = Self {
+            layers: None,
             weights: [[0.; N]; 3],
             residual: [[0.; N]; 3],
             active: from_fn(|i| i < 4),
@@ -65,7 +76,29 @@ impl Model {
         }
         model
     }
+    fn correction(&self, f: Features) -> State {
+        match &self.layers {
+            None => [0.; 3],
+            Some(layers) => {
+                let x = scaled(f);
+                from_fn(|j| layers[j].predict(&x) * OUTPUT_SCALE[j])
+            }
+        }
+    }
+    fn validate(&self, cfg: &Config) -> Result<()> {
+        ensure!(
+            self.active[0] && self.layers.is_some() == cfg.growth.is_some(),
+            "Invalid pump model"
+        );
+        if let (Some(layers), Some(c)) = (&self.layers, &cfg.growth) {
+            for layer in layers {
+                layer.validate(N - 1, c)?;
+            }
+        }
+        Ok(())
+    }
     fn predict(&self, f: Features) -> State {
+        let correction = self.correction(f);
         let hidden = from_fn(|i| {
             if self.active[i] {
                 (2. * f[i] - 1.).tanh()
@@ -73,7 +106,10 @@ impl Model {
                 0.
             }
         });
-        from_fn(|j| (dot(&self.weights[j], &f) + dot(&self.residual[j], &hidden)).clamp(0., 2.))
+        from_fn(|j| {
+            (dot(&self.weights[j], &f) + dot(&self.residual[j], &hidden) + correction[j])
+                .clamp(0., 2.)
+        })
     }
     // Normalized LMS with weight decay. The full readout learns in
     // shadow even when only a subset currently drives the controller.
@@ -178,11 +214,13 @@ fn choose(
 
 // Preserve the precise predictor that issued a forecast. The applied controls
 // on the input stream may differ from the recommendation.
+#[derive(Serialize, Deserialize)]
 struct Previous {
     x: State,
     load: f64,
     model: Model,
 }
+#[derive(Serialize, Deserialize)]
 struct Session {
     model: Model,
     selection: Selection,
@@ -198,9 +236,30 @@ struct Decision {
     last_rmse: Option<State>,
 }
 impl Session {
-    fn start() -> Self {
+    fn growth(&self) -> Option<[serde_json::Value; 3]> {
+        self.model.layers.as_ref().map(|layers| {
+            layers.each_ref().map(|l| {
+                json!({
+                    "neurons":l.neurons(&NAMES[1..]).collect::<Vec<_>>(),"samples":l.samples,
+                    "added":l.added,"retired":l.retired
+                })
+            })
+        })
+    }
+
+    fn validate(&self, cfg: &Config) -> Result<()> {
+        self.model.validate(cfg)?;
+        if let Some(prev) = &self.previous {
+            prev.model.validate(cfg)?;
+        }
+        self.selection.validate(cfg)?;
+        self.monitor.validate(cfg)
+    }
+    fn start(cfg: &Config) -> Self {
+        let mut model = Model::start();
+        model.layers = cfg.growth.as_ref().map(|_| from_fn(|_| Layer::new(N - 1)));
         Self {
-            model: Model::start(),
+            model,
             selection: Selection::new(),
             monitor: Monitor::default(),
             previous: None,
@@ -219,20 +278,39 @@ impl Session {
             self.previous = None;
             self.monitor.reset();
             self.selection.reset();
+            if let Some(layers) = &mut self.model.layers {
+                for layer in layers {
+                    layer.reset_window();
+                }
+            }
         }
         let anchor = if reset { BASE } else { applied };
         let old = self.previous.take();
         let model = &self.model;
         let mask = model.active;
         let alarm = x[0] >= 1. || x[1] >= 1.;
-        let (plan, updated) = rayon::join(
+        let (plan, (updated, resized)) = rayon::join(
             || choose(model, x, anchor, load, fixed, cfg),
             || {
                 let mut next = model.clone();
+                let mut resized = false;
                 if let Some(prev) = old {
                     let f = features(prev.x, applied, prev.load);
                     let prior = prev.model;
-                    let base = from_fn(|j| x[j] - dot(&prior.weights[j], &f));
+                    let extra = prior.correction(f);
+                    let base = from_fn(|j| x[j] - dot(&prior.weights[j], &f) - extra[j]);
+                    if let (Some(layers), Some(c)) = (&mut next.layers, &cfg.growth) {
+                        // This update fits today's model. Score the issued forecast separately.
+                        let predicted = model.predict(f);
+                        let inputs = scaled(f);
+                        for j in 0..3 {
+                            resized |= layers[j].learn(
+                                &inputs,
+                                (x[j] - predicted[j]) / OUTPUT_SCALE[j],
+                                c,
+                            );
+                        }
+                    }
                     let h = f.map(|v| (2. * v - 1.).tanh());
                     let parts = from_fn(|j| from_fn(|i| prior.residual[j][i] * h[i]));
                     next.active = self.selection.score(base, parts, mask, cfg);
@@ -242,11 +320,11 @@ impl Session {
                         self.monitor.reset();
                     }
                 }
-                next
+                (next, resized)
             },
         );
         let service = x[2] >= cfg.service_at || plan.wear_end >= cfg.service_at;
-        if alarm || service || updated.active != mask {
+        if alarm || service || resized || updated.active != mask {
             self.monitor.reset();
         }
         let prior = std::mem::replace(&mut self.model, updated);
@@ -279,13 +357,14 @@ struct Stats {
     switches: usize,
     controls: Controls,
     features: usize,
+    growth: Option<[serde_json::Value; 3]>,
     peak_temp: f64,
     peak_vibration: f64,
 }
 impl Stats {
     fn summary(&self, cfg: &Config) -> serde_json::Value {
         let n = cfg.hours as f64;
-        json!({"hours":cfg.hours,"seed":cfg.seed,"alarms":self.alarms,"services":self.services,
+        json!({"growth":self.growth,"hours":cfg.hours,"seed":cfg.seed,"alarms":self.alarms,"services":self.services,
         "failures":self.failures,"availability":self.samples as f64/n,
         "mean_speed":self.controls[0]/n,"mean_cooling":self.controls[1]/n,"mean_oil":self.controls[2]/n,
         "peak_temperature_c":self.peak_temp,"peak_vibration_mm_s":self.peak_vibration,
@@ -320,20 +399,74 @@ struct Record {
     fault_vibration: f64,
     fault_damage: f64,
 }
-fn simulate(cfg: &Config, fixed: bool, out: impl Write) -> Result<Stats> {
+#[derive(Serialize, Deserialize)]
+struct Experiment {
+    hour: usize,
+    rng_pos: u128,
+    session: Session,
+    x: State,
+    u: Controls,
+}
+impl Experiment {
+    fn new(cfg: &Config) -> Self {
+        Self {
+            hour: 0,
+            rng_pos: 0,
+            session: Session::start(cfg),
+            x: NEW,
+            u: [0.; 3],
+        }
+    }
+}
+fn simulate(
+    cfg: &Config,
+    fixed: bool,
+    out: impl Write,
+    path: Option<std::path::PathBuf>,
+) -> Result<Stats> {
+    let (mut store, mut experiment) = if let Some(path) = path {
+        // Allow changing the length of the next chunk only.
+        let mut profile = json!(cfg);
+        profile.as_object_mut().unwrap().remove("hours");
+        let (store, state) =
+            Store::open::<Experiment>(path, json!({"simulation":profile,"fixed":fixed}))?;
+        (Some(store), state.unwrap_or_else(|| Experiment::new(cfg)))
+    } else {
+        (None, Experiment::new(cfg))
+    };
+    experiment.session.validate(cfg)?;
     let mut csv = csv::Writer::from_writer(out);
-    let stats = run(cfg, fixed, |row| Ok(csv.serialize(row)?))?;
+    let stats = advance(cfg, fixed, &mut experiment, |row| Ok(csv.serialize(row)?))?;
     csv.flush()?;
+    if let Some(store) = &mut store {
+        store.save(&experiment)?;
+    }
     Ok(stats)
 }
 
-fn run(cfg: &Config, fixed: bool, mut emit: impl FnMut(Record) -> Result<()>) -> Result<Stats> {
-    let mut rng = StdRng::seed_from_u64(cfg.seed);
-    let mut session = Session::start();
+fn run(cfg: &Config, fixed: bool, emit: impl FnMut(Record) -> Result<()>) -> Result<Stats> {
+    advance(cfg, fixed, &mut Experiment::new(cfg), emit)
+}
+
+fn advance(
+    cfg: &Config,
+    fixed: bool,
+    exp: &mut Experiment,
+    mut emit: impl FnMut(Record) -> Result<()>,
+) -> Result<Stats> {
+    let mut rng = rand_chacha::ChaCha12Rng::seed_from_u64(cfg.seed);
+    rng.set_word_pos(exp.rng_pos);
+    let session = &mut exp.session;
+    let drops = session.monitor.drops;
+    let switches = session.selection.switches;
     let mut stats = Stats::default();
-    let mut x = NEW;
-    let mut u = [0.; 3];
-    for hour in 0..cfg.hours {
+    let mut x = exp.x;
+    let mut u = exp.u;
+    let end = exp
+        .hour
+        .checked_add(cfg.hours)
+        .context("Simulation hour overflow")?;
+    for hour in exp.hour..end {
         let load = 1. + 0.24 * (hour as f64 / 17.).sin() + rng.gen_range(-0.08..0.08);
         let fault = cfg.disturbance(hour);
         // Draw even during service to keep paired runs synchronized.
@@ -414,8 +547,13 @@ fn run(cfg: &Config, fixed: bool, mut emit: impl FnMut(Record) -> Result<()>) ->
         }
         stats.samples += 1;
     }
-    stats.drops = session.monitor.drops;
-    stats.switches = session.selection.switches;
+    exp.hour = end;
+    exp.x = x;
+    exp.u = u;
+    exp.rng_pos = rng.get_word_pos();
+    stats.growth = session.growth();
+    stats.drops = session.monitor.drops - drops;
+    stats.switches = session.selection.switches - switches;
     Ok(stats)
 }
 
@@ -452,8 +590,19 @@ fn report(cfg: &Config, mut out: impl Write) -> Result<()> {
     Ok(())
 }
 
-fn stream(input: impl std::io::BufRead, mut out: impl Write, cfg: &Config) -> Result<()> {
-    let mut session = Session::start();
+fn stream(
+    input: impl std::io::BufRead,
+    mut out: impl Write,
+    cfg: &Config,
+    path: Option<std::path::PathBuf>,
+) -> Result<()> {
+    let (mut store, mut session) = if let Some(path) = path {
+        let (store, state) = Store::open::<Session>(path, json!({"pump":cfg}))?;
+        (Some(store), state.unwrap_or_else(|| Session::start(cfg)))
+    } else {
+        (None, Session::start(cfg))
+    };
+    session.validate(cfg)?;
     for (i, line) in input.lines().enumerate() {
         let [temp, vibration, wear, load, s, c, l]: [f64; 7] = serde_json::from_str(&line?)
             .with_context(|| format!("Invalid telemetry on line {}", i + 1))?;
@@ -477,6 +626,10 @@ fn stream(input: impl std::io::BufRead, mut out: impl Write, cfg: &Config) -> Re
             false,
             cfg,
         );
+        if let Some(store) = &mut store {
+            store.save(&session)?;
+        }
+        let growth = session.growth();
         let [t, v, w] = d.plan.next;
         let names: Vec<_> = NAMES
             .iter()
@@ -486,7 +639,7 @@ fn stream(input: impl std::io::BufRead, mut out: impl Write, cfg: &Config) -> Re
         writeln!(
             out,
             "{}",
-            json!({"service":d.service,"alarm":d.alarm,"controls":if d.service{None}else{Some(d.plan.controls)},
+            json!({"growth":growth,"service":d.service,"alarm":d.alarm,"controls":if d.service{None}else{Some(d.plan.controls)},
         "if_running_next":[25.+60.*t,8.*v,w],"wear_12h":d.plan.wear_end,"neural_features":d.mask,
         "active_units":names,"stable":d.stable,"window_rmse":d.last_rmse})
         )?;
@@ -497,12 +650,17 @@ fn stream(input: impl std::io::BufRead, mut out: impl Write, cfg: &Config) -> Re
 
 pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
     let usage =
-        "Usage: industry simulate [hours] [seed] [--fixed | --compare | --report | --stream] [--config FILE]";
+        "Usage: industry simulate [hours] [seed] [--fixed | --compare | --report | --stream] [--state FILE] [--config FILE]";
+    let mut state = None;
     let mut mode = String::new();
     let mut numbers = vec![];
     let mut cfg = Config::default();
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--state" => {
+                ensure!(state.is_none(), "{usage}");
+                state = Some(std::path::PathBuf::from(args.next().context(usage)?));
+            }
             "--config" => {
                 let file = args.next().context(usage)?;
                 cfg = serde_yaml::from_str(
@@ -531,10 +689,14 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
     if let Some(v) = numbers.get(1) {
         cfg.seed = v.parse().context(usage)?;
     }
+    ensure!(
+        state.is_none() || !matches!(mode.as_str(), "--report" | "--compare"),
+        "--state supports CSV simulations or --stream"
+    );
     cfg.validate()?;
     let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build()?;
     pool.install(|| match mode.as_str() {
-        "--stream" => stream(std::io::stdin().lock(), std::io::stdout(), &cfg),
+        "--stream" => stream(std::io::stdin().lock(), std::io::stdout(), &cfg, state),
         "--report" => report(&cfg, std::io::BufWriter::new(std::io::stdout().lock())),
         "--compare" => {
             let adaptive = run(&cfg, false, |_| Ok(()))?;
@@ -548,7 +710,7 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
             Ok(())
         }
         _ => {
-            let stats = simulate(&cfg, mode == "--fixed", std::io::stdout())?;
+            let stats = simulate(&cfg, mode == "--fixed", std::io::stdout(), state)?;
             eprintln!("{}", stats.summary(&cfg));
             Ok(())
         }
@@ -565,11 +727,11 @@ mod tests {
             .unwrap();
         pool.install(|| {
             let mut log = Vec::new();
-            let adaptive = simulate(&Config::default(), false, &mut log).unwrap();
-            let baseline = simulate(&Config::default(), true, std::io::sink()).unwrap();
+            let adaptive = simulate(&Config::default(), false, &mut log, None).unwrap();
+            let baseline = simulate(&Config::default(), true, std::io::sink(), None).unwrap();
             assert_eq!(
                 adaptive,
-                simulate(&Config::default(), false, std::io::sink()).unwrap()
+                simulate(&Config::default(), false, std::io::sink(), None).unwrap()
             );
             assert!(adaptive.alarms < baseline.alarms && adaptive.controls[0] > 500.);
             assert!(adaptive.services > 0 && adaptive.failures == 0);
@@ -613,6 +775,7 @@ mod tests {
             &b"[43,1.6,0.04,1,0,0,0]\n[49,2,0.05,1,0.8,0.4,0.6]\n[60,3,0.95,1,0.8,0.4,0.6]\n"[..],
             &mut out,
             &Config::default(),
+            None,
         )
         .unwrap();
         let rows: Vec<serde_json::Value> = serde_json::Deserializer::from_slice(&out)
@@ -631,7 +794,13 @@ mod tests {
             4
         );
         assert!(rows[2]["controls"].is_null());
-        assert!(stream(&b"[43,-1,0.04,1,0,0,0]"[..], Vec::new(), &Config::default()).is_err());
+        assert!(stream(
+            &b"[43,-1,0.04,1,0,0,0]"[..],
+            Vec::new(),
+            &Config::default(),
+            None
+        )
+        .is_err());
     }
     #[test]
     fn selection_adds_and_removes_inputs_after_evidence() {
@@ -669,7 +838,7 @@ mod tests {
 
     #[test]
     fn restart_skips_learning_and_clears_stability() {
-        let mut s = Session::start();
+        let mut s = Session::start(&Config::default());
         let cfg = Config::default();
         let weights = s.model.weights;
         s.tick(NEW, [0.; 3], 1., false, &cfg);

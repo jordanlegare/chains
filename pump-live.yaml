@@ -1,0 +1,10 @@
+asset: pump-01
+# Same hourly measurements as maintenance.yaml. Scale errors by 1.2 C,
+# 0.24 mm/s and 0.001 wear fraction for the three growing layers.
+growth:
+  window: 24
+  capacity: 6
+  rate: 0.06
+  grow_rmse: 0.5
+  min_gain: 0.01
+  patience: 3

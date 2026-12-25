@@ -1,3 +1,6 @@
+mod adaptive;
+mod checkpoint;
+mod live;
 mod maintenance;
 mod net;
 use anyhow::{ensure, Context, Result};
@@ -137,8 +140,11 @@ impl Config {
 
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
-    let usage = "Usage: industry simulate [hours] [seed] [--fixed | --compare | --report | --stream] [--config FILE] | industry create [config.yaml] | industry run [config.yaml] [--trace] | industry save|restore FILE [config.yaml]";
+    let usage = "Usage: industry live PROFILE --state FILE | industry simulate [hours] [seed] [--fixed | --compare | --report | --stream] [--state FILE] [--config FILE] | industry create [config.yaml] | industry run [config.yaml] [--trace] | industry save|restore FILE [config.yaml]";
     let trigger = args.next().context(usage)?;
+    if trigger == "live" {
+        return live::cli(args);
+    }
     if trigger == "simulate" {
         return maintenance::cli(args);
     }

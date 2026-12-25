@@ -148,10 +148,18 @@ impl Chain {
         })
     }
 
-    pub fn predict(&self, c: &Config, mut x: Vec<f64>) -> Result<(f64, Vec<f64>)> {
-        let n = c.parameters.len();
+    pub fn predict(&self, c: &Config, x: Vec<f64>) -> Result<(f64, Vec<f64>)> {
+        self.predict_schema(&c.parameters, &c.target, x)
+    }
+    pub fn predict_schema(
+        &self,
+        parameters: &[String],
+        target: &str,
+        mut x: Vec<f64>,
+    ) -> Result<(f64, Vec<f64>)> {
+        let n = parameters.len();
         ensure!(
-            self.version == 1 && self.parameters == c.parameters && self.target == c.target,
+            self.version == 1 && self.parameters == parameters && self.target == target,
             "Incompatible chain. Use a separate models directory for each schema"
         );
         ensure!(
