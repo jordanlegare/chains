@@ -1,4 +1,6 @@
 //! Opt-in research harness. All interventions are accounting entries.
+mod challenge;
+mod exposure;
 mod model;
 mod plant;
 mod replay;
@@ -23,6 +25,7 @@ const SEEDS: usize = 16;
 struct Advisor {
     kernel: FleetKernel,
     last: f64,
+    inspected_at: u64,
     ewma: f64,
     slope: f64,
     covariance: f64,
@@ -34,12 +37,25 @@ impl Advisor {
         Ok(Self {
             kernel: FleetKernel::from_yaml("observe_every: 12\n")?,
             last: 0.,
+            inspected_at: 0,
             ewma: 0.,
             slope: 0.,
             covariance: 1.,
             estimate: 0.,
             variance: 0.,
         })
+    }
+    // Anchor each forecast to the last observed wear. Limit the kernel's
+    // correction to a quarter of the extrapolated increment in either direction.
+    fn project(&self, age: u64, prediction: Option<f64>) -> f64 {
+        if self.inspected_at == 0 {
+            return 0.;
+        }
+        let elapsed = (age - self.inspected_at) as f64;
+        let increment = self.last * elapsed / self.inspected_at as f64;
+        let projected = self.last + increment;
+        let limit = 0.25 * increment;
+        projected + (prediction.unwrap_or(projected) - projected).clamp(-limit, limit)
     }
     fn decide(
         &mut self,
@@ -51,6 +67,7 @@ impl Advisor {
     ) -> Result<bool> {
         if r.age == 1 {
             self.last = 0.;
+            self.inspected_at = 0;
             self.ewma = 0.;
             self.estimate = 0.;
             self.variance = 0.;
@@ -60,6 +77,7 @@ impl Advisor {
         let age = r.age as f64;
         if let Some(w) = r.inspection {
             self.last = w;
+            self.inspected_at = r.age;
             self.ewma += 0.7 * (w / age - self.ewma);
             // Scalar forgetting-factor RLS for wear versus service age.
             let gain = self.covariance * age / (0.98 + age * age * self.covariance);
@@ -74,17 +92,23 @@ impl Advisor {
         }
         let measured = r.inspection.is_some_and(|v| v >= threshold);
         let estimate = match policy {
-            "chains" => {
+            "chains" | "chains_projection" => {
                 let [demand, response, age] = r.inputs.unwrap();
                 let row = self.kernel.update(
                     json!({"asset":"trial","control":CONTROLS[i],"hour":h,
                     "inputs":{"demand":demand,"response":response,"age":age},"wear":r.inspection}),
                     None,
                 )?;
-                row["predicted_wear"]
+                let prediction = row["predicted_wear"]
                     .as_f64()
-                    .context("missing prediction")?
+                    .context("missing prediction")?;
+                if policy == "chains_projection" {
+                    self.project(r.age, Some(prediction))
+                } else {
+                    prediction
+                }
             }
+            "rate_only" => self.project(r.age, None),
             "ewma" => age * self.ewma,
             "rls" => age * self.slope,
             "kalman" => self.estimate,
@@ -94,7 +118,7 @@ impl Advisor {
     }
 }
 
-#[derive(Default, serde::Serialize, Debug, PartialEq)]
+#[derive(Default, serde::Serialize, serde::Deserialize, Debug, PartialEq)]
 struct Score {
     output: usize,
     planned: usize,
@@ -105,38 +129,78 @@ struct Score {
     cost: f64,
     deadline_violations: usize,
 }
-fn run(loads: &[Load], policy: &str, threshold: f64) -> Result<Score> {
-    let mut s = Score::default();
-    for i in 0..6 {
-        let mut plant = Plant::default();
-        let mut advisor = Advisor::new()?;
-        let start = s.downtime;
-        for (h, l) in loads.iter().enumerate() {
-            let (r, t) = plant.step(i, l);
-            // One completed batch per operating step. Repairs delay the next batch.
-            s.output += 1;
-            s.inspections +=
-                usize::from(policy != "fixed" && policy != "oracle" && r.inspection.is_some());
-            let early = if policy == "oracle" {
-                t.wear >= 0.96
-            } else {
-                advisor.decide(policy, i, h, &r, threshold)?
-            };
-            if t.failed {
-                s.failures += 1;
-                s.downtime += 8;
-            } else if r.age >= 96 || early {
-                s.false_alarms += usize::from(r.age < 96 && t.wear < 0.5);
-                s.planned += 1;
-                s.downtime += 1;
-            } else {
-                continue;
-            }
-            plant.service();
-        }
-        s.deadline_violations += usize::from((s.downtime - start) * 10 > loads.len());
+impl Score {
+    fn cost_units(&self) -> f64 {
+        (self.planned * 2 + self.failures * 20 + self.downtime) as f64
+            + 0.05 * self.inspections as f64
     }
-    s.cost = (s.planned * 2 + s.failures * 20 + s.downtime) as f64 + 0.05 * s.inspections as f64;
+}
+fn run(loads: &[Load], policy: &str, threshold: f64) -> Result<Score> {
+    run_with_model(loads, policy, [threshold; 6], None)
+}
+fn run_with_model(
+    loads: &[Load],
+    policy: &str,
+    thresholds: [f64; 6],
+    model: Option<&exposure::Model>,
+) -> Result<Score> {
+    ensure!(
+        model.is_some() == (policy == "exposure"),
+        "exposure policy requires fitted weights"
+    );
+    let mut total = Score::default();
+    for (i, threshold) in thresholds.into_iter().enumerate() {
+        let score = run_asset(loads, policy, threshold, model, i)?;
+        total.output += score.output;
+        total.planned += score.planned;
+        total.failures += score.failures;
+        total.inspections += score.inspections;
+        total.downtime += score.downtime;
+        total.false_alarms += score.false_alarms;
+        total.deadline_violations += score.deadline_violations;
+    }
+    total.cost = total.cost_units();
+    Ok(total)
+}
+fn run_asset(
+    loads: &[Load],
+    policy: &str,
+    threshold: f64,
+    model: Option<&exposure::Model>,
+    i: usize,
+) -> Result<Score> {
+    let mut s = Score::default();
+    let mut plant = Plant::default();
+    let mut advisor = Advisor::new()?;
+    let mut history = exposure::History::default();
+
+    for (h, l) in loads.iter().enumerate() {
+        let (r, t) = plant.step(i, l);
+        // One completed batch per operating step. Repairs delay the next batch.
+        s.output += 1;
+        s.inspections +=
+            usize::from(policy != "fixed" && policy != "oracle" && r.inspection.is_some());
+        let early = if let Some(model) = model {
+            history.decide(&r, &model[i], threshold)
+        } else if policy == "oracle" {
+            t.wear >= 0.96
+        } else {
+            advisor.decide(policy, i, h, &r, threshold)?
+        };
+        if t.failed {
+            s.failures += 1;
+            s.downtime += 8;
+        } else if r.age >= 96 || early {
+            s.false_alarms += usize::from(r.age < 96 && t.wear < 0.5);
+            s.planned += 1;
+            s.downtime += 1;
+        } else {
+            continue;
+        }
+        plant.service();
+    }
+    s.deadline_violations = usize::from(s.downtime * 10 > loads.len());
+    s.cost = s.cost_units();
     Ok(s)
 }
 fn tune() -> Result<f64> {
@@ -208,11 +272,15 @@ fn benchmark() -> Result<Value> {
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let result = match args.as_slice() {
+        [mode] if mode == "exposure" => exposure::evaluate()?,
+        [mode] if mode == "challenge" => challenge::evaluate()?,
         [mode] if mode == "bench" => benchmark()?,
         [mode] if mode == "scale" => replay::scale()?,
         [mode, path] if mode == "replay" => replay::read(std::fs::File::open(path)?)?,
         [mode, path] if mode == "audit" => replay::audit(std::fs::File::open(path)?)?,
-        _ => anyhow::bail!("expected bench | scale | replay CSV | audit CSV"),
+        _ => {
+            anyhow::bail!("expected exposure | challenge | bench | scale | replay CSV | audit CSV")
+        }
     };
     println!("{}", serde_json::to_string_pretty(&result)?);
     Ok(())

@@ -71,6 +71,8 @@ The [Rust example](examples/lab/main.rs) keeps the existing CLI, snapshots and c
 
 ```sh
 cargo run --locked --release --example lab -- bench > my-benchmark.json
+cargo run --locked --release --example lab -- challenge > my-challenge.json
+cargo run --locked --release --example lab -- exposure > my-exposure.json
 cargo run --locked --release --example lab -- scale > my-scale.json
 cargo run --locked --release --example lab -- replay motor-history.csv > my-replay.json
 cargo run --locked --release --example lab -- audit service-outcomes.csv > my-audit.json
@@ -83,6 +85,46 @@ The fixed interval is 96 batches. Condition checks use available inspections eve
 The synthetic cost adds two units per planned stop, 20 per failure, one per offline hour and 0.05 per inspection. Early stops below 0.50 true wear count as false alarms. Downtime above 10% of operating time counts as a deadline violation per asset. A separate search over thresholds 0.60, 0.70, 0.80 and 0.90 on seeds 100–103 added 100 units per violation during selection and chose 0.80. Reported costs exclude that penalty.
 
 Chains averaged 604.65 fewer cost units than fixed and **5.82 more than condition checks**. The paired 95% Student t interval for Chains minus condition was −3.70 to +15.33. This comparison does not establish an advantage over condition checks. The JSON score arrays follow the order in `policies`. These results apply only to the synthetic batch assumptions.
+
+### Can Chains beat tuned condition checks?
+
+The [challenge results](reports/challenge.json) cover a separate experiment with the same synthetic costs, shocks, inspection cadence and 7,200 completed batches per seed. The experimental `chains_projection` policy estimates a wear rate from the last inspection and operating age since service. Between inspections, it projects wear forward at that rate. The fleet estimate can adjust the projected increase by at most 25% in either direction. Early requests require at least 0.50 measured wear in the current cycle. Missing telemetry suppresses early requests. The 96-batch service limit remains in force.
+
+The original tuned threshold came from seeds 100–103. The new [challenge harness](examples/lab/challenge.rs) searched the same ten thresholds for condition checks, the challenger and the rate-only comparison on seeds 200–215. Selection used cost plus 100 units per deadline violation. It then froze thresholds and evaluated seeds 1000–1063. Lower cost is better. Intervals use paired seed differences across 64 trials.
+
+| Policy | Threshold | Mean cost | Challenger minus policy, 95% interval |
+|---|---:|---:|---:|
+| Published tuned condition | 0.80 | 2,621.71 | −41.76 [−47.90, −35.63] |
+| Retuned condition | 0.82 | 2,626.83 | −46.88 [−54.31, −39.45] |
+| Chains projection | 0.90 | 2,579.95 | — |
+| Rate alone at the same threshold | 0.90 | 2,582.28 | −2.33 [−4.74, +0.07] |
+| Independently tuned rate alone | 0.94 | 2,576.44 | +3.51 [+0.68, +6.33] |
+
+**Chains projection cost less than each tuned condition policy in 63 of 64 trials.** Across all trials it recorded 323 fewer planned stops, 59 fewer failures, 10 fewer deadline violations and the same false alarm count as the published baseline. Both condition comparisons passed the cost and aggregate constraint checks.
+
+The rate-only policy achieved the lowest mean cost after tuning. At the same threshold, the learned correction's cost interval included zero and it incurred five additional failures. The evidence supports projecting wear between inspections. A benefit from the learned correction remains unproven. Keep the challenger opt-in and compare future changes against tuned rate alone on fresh seeds.
+
+### Beating the rate-only policy
+
+The [exposure experiment](reports/exposure.json) compares a new [cumulative wear estimator](examples/lab/exposure.rs) with rate-only maintenance. It fits one robust ridge regression per equipment family using observed inspection labels. Inputs accumulate demand and its powers, response and its square, tracking error, movement and missing hours since service. Operating age and squared age capture longer trends. Service resets the history. The estimator never receives hidden wear or fault flags.
+
+All policies share the same workloads, 96-batch service limit and cost accounting. The challenger and rate-only policies have the same inspection opportunities every 12 operating hours. Both require a measured wear of at least 0.50 for a forecast-based request and suppress early requests when telemetry is missing.
+
+- **Fit** on seeds 300–363 using fixed-schedule histories.
+- **Tune** on seeds 400–527 using 15 thresholds from 0.90 through 0.99 and the existing deadline penalty. The global rate comparator uses the best single threshold. Both family-specific searches reject thresholds that increase development failures for that family compared with rate alone at 0.94.
+- **Evaluate** frozen policies on seeds 2000–2511 at 7,200 batches per seed. Each interval uses the 512 paired differences in total fleet cost. The gate requires a negative upper 95% bound and no aggregate increase in failures, false alarms or deadline violations against each tuned condition baseline and all three independently selected rate policies.
+
+| Policy | Mean synthetic cost | Exposure minus policy, paired 95% interval |
+|---|---:|---:|
+| Published rate alone (0.94) | 2,595.74 | −3.40 [−3.99, −2.81] |
+| Retuned rate alone (0.945) | 2,595.26 | −2.92 [−3.51, −2.32] |
+| Rate alone tuned by family | 2,594.57 | −2.23 [−2.84, −1.62] |
+| Rate alone using the exposure thresholds | 2,598.26 | −5.92 [−6.98, −4.85] |
+| **Learned exposure** | **2,592.34** | — |
+
+The exposure policy passed the synthetic gate. Against the strongest rate-only comparator, it cost less on 325 of 512 seeds and saved **0.086%** on average. It recorded 219 fewer planned stops, 18 fewer failures, four fewer deadline violations and the same false alarm count across all trials. Replacing the estimator with rate alone at identical thresholds also increased cost. This result applies to the new regression model in this simulator. The advantage is small and could disappear under different costs, sensor errors or workloads. The live learner and defaults remain unchanged.
+
+### Other lab measurements
 
 **One-step forecasts.** A separate two-step recurrent network uses previous demand, noisy response and service age to predict the next observed wear label. Each family uses 12,000 steps from seed 42 with a chronological 40/20/20/20 split for training, width selection, calibration and testing. Windows cannot cross splits. Missing inputs or labels exclude a window. Widths 1–4 use the same initialization seed and 30 epochs each. A candidate needs a validation mean absolute error improvement above 0.001 to replace the incumbent.
 

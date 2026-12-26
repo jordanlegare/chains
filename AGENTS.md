@@ -14,7 +14,7 @@ Preserve the existing CLI, portable snapshots, checkpoint compatibility and advi
 | M7 Topology optimization | Width 1–4 ablation and rollback tested | Bounded growth, ablation and rollback |
 | M8 Scale and performance | Measured locally through 4,096 assets | Measure throughput, p95 latency, RSS and checkpoint size at progressively larger fleets |
 | M9 Industrial integrations | Motor CSV adapter, local tests passed | Read-only timestamped, unit-aware replay and data quality checks |
-| M10 Decision optimization | Synthetic equal-batch comparison run | Compare at equal delivered output; report cost, false alarms and constraints |
+| M10 Decision optimization | Exposure beat tuned condition and rate baselines on 512 synthetic pairs | Compare at equal delivered output; report cost, false alarms and constraints |
 | M11 Real-world release gate | Blocked on independent records and risk validation | Independent dated service records, calibrated risk, safe fallback and documented limitations |
 
 ## Verification
@@ -30,3 +30,16 @@ Run `cargo test --locked --example lab` alongside the standard checks. The opt-i
 - [Scale measurements](reports/scale.json) cover one local release build. Remeasure on deployment hardware.
 - M3 needs additional calibration on new chronological splits. M4 needs independent measurements for each family. M9 covers hourly motor CSV only.
 - M11 stays closed. No independent dated service dataset was available. Validate forecast provenance, coverage of non-failure periods and risk calibration with the equipment owner. Keep the existing maintenance schedule and human review during any evaluation. The audit cannot authorize release or actuation.
+
+## Previous cycle — beat tuned condition at equal output
+
+Use the opt-in lab and retain the published tuned condition policy. Also retune a finer condition grid on the same development seeds as the challenger. Lock thresholds before scoring 64 fresh paired seeds (1000–1063). Require the upper end of the paired 95% cost difference interval below zero against both condition baselines, equal batches and no increase in aggregate failures, false alarms or deadline violations. Compare a rate-only ablation before crediting the learned component. Keep the original bench reproducible and all defaults unchanged.
+
+
+The [challenge report](reports/challenge.json) passed both condition comparisons. Reproduce with `cargo run --release --locked --example lab -- challenge`. The learned correction did not beat independently tuned rate alone. Treat seeds 1000–1063 as used. For future decisions retain both condition comparators and require a fresh paired comparison with tuned rate alone before crediting the learned component. No production changes or default promotion.
+
+## Rate-only comparison
+
+Keep all inspection opportunities, cost rules, confirmation and fixed service limits unchanged. Fit cumulative telemetry models on seeds 300–363, develop and select thresholds on 400–527, and reserve seeds 2000–2511 for the final 512 paired runs. Compare to published and retuned rate alone and both prior condition baselines. Require equal batches, negative upper paired 95% cost bound and no aggregate increase in failures, false alarms or missed deadlines. Retain original reports and policies.
+
+[Exposure results](reports/exposure.json) passed the five synthetic comparisons. Reproduce with `cargo run --release --locked --example lab -- exposure`. The strongest rate comparator used separate thresholds by family. Exposure minus that comparator averaged −2.23 cost units (paired 95% interval −2.84 to −1.62). The rate-only comparison at matched thresholds also passed. This evidence is specific to the experimental regression policy. Keep all live defaults unchanged. Treat seeds 2000–2511 as used and validate robustness on new workloads before any promotion.
