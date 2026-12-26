@@ -42,13 +42,33 @@ footer{padding-top:15px}#scope{margin:0 auto 0 0}#meta{color:#c9dce6;font-size:1
 @media(max-width:960px){.panels{grid-template-columns:1fr}.metric{padding:0 12px}.card:not(.metrics){padding:17px}.metric small{letter-spacing:0}.intro{margin-top:18px}}
 @media(max-width:650px){.metrics{grid-template-columns:1fr 1fr;row-gap:16px}.metric:nth-child(2){border:0}select{width:100%;max-width:none}.filters{display:grid;grid-template-columns:1fr}.metric b{font-size:24px}.tag{font-size:10px}#meta{font-size:12px}.legend i{width:11px;margin-left:1px}.intro p{font-size:13px}.scroll{max-height:440px}}
 @media print{body{background:white}nav,.filters,.tabs,button#export,#search{display:none}.scroll{max-height:none;overflow:visible}td,th{font-size:9px;padding:4px}.panels{grid-template-columns:1.6fr 1fr}.card{break-inside:avoid}.ledger{break-inside:auto}.bar{print-color-adjust:exact}tfoot td,th{position:static}}
+#workPanel{margin-bottom:15px}
+#settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+#settings label{font-size:12px;color:var(--sub);font-weight:600}
+#settings input{display:block;width:100%;margin-top:5px}
+#redistribution{margin:20px 0}
+#breakdown tr:last-child{font-weight:bold}
+#workPanel td,#workPanel th{position:static}
+[hidden]{display:none!important}
 </style></head>
 <body><header><nav><div class="flex"><svg width="32" height="30" viewBox="0 0 32 30" fill="none" stroke="#80e3ce" stroke-width="3.2"><g transform="rotate(-38 16 15)"><rect x="1" y="9" width="19" height="12" rx="6"/><rect x="12" y="9" width="19" height="12" rx="6"/></g></svg><strong class="logo">CHAINS</strong><span class="tag">Simulation report</span></div><span id="meta"></span></nav></header>
-<main><div class="row intro"><div><h1>Global control atlas</h1><p>Simulated equipment availability across industries. Employment data sizes the sample. All controls and hours are modeled.</p></div><button id="methods">Methods &amp; sources ↓</button></div>
+<main><div class="row intro"><div><h1 id="title">Global control atlas</h1><p id="introText">Simulated equipment availability across industries. Employment data sizes the sample. All controls and hours are modeled.</p></div><button id="view" class="dark">Workforce view</button><button id="methods">Methods &amp; sources ↓</button></div>
 <div class="row filters"><h2 id="scope">Worldwide</h2><select id="country" aria-label="Country or territory"><option value="">All economies</option></select><select id="sector" aria-label="Industry"><option value="">All industries</option></select><button id="reset">Reset filters</button></div>
 <section class="card metrics" id="metrics" aria-live="polite"></section>
+<section id="workPanel" hidden>
+<div class="card">
+<div class="row"><div><h2>Workforce assumptions</h2><p class="tiny">Illustrative inputs for all sectors. Change a value and apply to recompute the entire sample.</p></div>
+<select id="laborBase" aria-label="Workforce comparison"><option value="fixed">Chains vs fixed</option><option value="condition">Chains vs condition only</option></select></div>
+<form id="laborForm"><div id="settings"></div>
+<div class="row"><span class="tiny">Crew is average staffing per offline hour. Use fractions for partial coverage. Cost 0 disables valuation.</span><div class="flex"><button id="restore" type="button">Restore defaults</button><button class="dark">Apply scenario</button></div></div></form>
+<div id="conclusion" class="callout" aria-live="polite"></div>
+<div class="scroll"><table><thead><tr><th>Person-hours</th><th>Fixed</th><th>Condition only</th><th>Chains</th><th>Released vs baseline</th></tr></thead><tbody id="breakdown"></tbody></table></div>
+<div class="row" id="redistribution"></div>
+<p id="sensitivity"></p><p id="threshold"></p>
+<p class="tiny">Each country × industry cell can release hours or need extra work. Reuse applies only to releases within that cell. Additional demand elsewhere is shown separately. Neither workload nor unassigned capacity measures layoffs.</p>
+</div></section>
 <div class="panels"><section class="card mapcard">
-<div class="row"><h2>Hours recovered per 1,000 scheduled</h2><select id="baseline" aria-label="Map comparison"><option value="fixed">Chains vs fixed</option><option value="condition">Chains vs condition</option></select></div>
+<div class="row"><h2 id="mapTitle">Hours recovered per 1,000 scheduled</h2><select id="baseline" aria-label="Map comparison"><option value="fixed">Chains vs fixed</option><option value="condition">Chains vs condition</option></select></div>
 <p class="tiny">Select a country to inspect its industries. The map keeps all economies in view.</p>
 <svg viewBox="0 0 1080 430" id="map" role="img" aria-label="World map of modeled differences per thousand equipment-hours"></svg>
 <div class="row"><div id="legend" class="legend"></div><span id="mapNote" class="tiny"></span></div></section>
@@ -67,8 +87,11 @@ footer{padding-top:15px}#scope{margin:0 auto 0 0}#meta{color:#c9dce6;font-size:1
 <h3>Three policies on the same synthetic demand</h3>
 <p>Each paired trial uses a shared demand phase, one of six response families and accumulating wear. Fixed maintenance takes one hour after 96 operating hours. Wear reaching 100% triggers eight repair hours instead. Condition adds observations every 24 simulation hours while running, servicing at 70% wear. Chains adds a separate adaptive learner per control. It predicts before learning, updates only on observation and adds eight drift features at hour 12. Four labels form a scoring window. The layer can select up to eight inputs.</p>
 <p>Between inspections, Chains can request earlier service after four labels if measured wear since service is at least 50%, predicted wear is at least 70%, and extrapolating predicted wear per running hour reaches failure by the next inspection or planned stop. This experimental rule applies only here. Service clears simulated wear. Downtime starts the next hour and stops at the simulation boundary.</p>
+<h3>Workforce accounting</h3>
+<p>Planned and repair downtime use average technician coverage for each offline hour. For example, 0.25 means 15 minutes of work per hour of downtime, allowing for unattended waiting. Both condition-based policies count one inspection per running observation. Only Chains incurs a review per model request. Optional operating support applies to every online hour. Inspection, review and support times are total person-minutes. All task times add, with no travel, queuing, shift restrictions, or technician shortages. Zero cost disables valuation. A nonzero hourly rate is a user scenario, not a national wage.</p>
+<p>Labor hours released equal baseline person-hours minus Chains person-hours. One full-time equivalent (FTE) over the run equals hours per week × weeks per year × simulation duration / 8,760. Reuse applies to positive releases per country and sector before aggregation. The remaining unassigned workload is an exposure scenario. There is no employment forecast or assumption that a person loses work. For short runs the scaled FTE comparison is especially sensitive to service timing.</p>
 <h3>Denominators and interpretation</h3>
-<p>Work hours are the sum of online hours across controls. Recovered hours equal Chains work hours minus fixed work hours. The model comparison subtracts condition-only work hours instead. Each rate divides the signed difference by controls × simulated duration, then multiplies by 1,000. Ratios use summed hours. Negative results mean lost time. The map follows the industry filter and its own baseline. The other results always display both comparisons. No uncertainty interval or real-world validation is implied.</p>
+<p>Work hours are the sum of online hours across controls. Recovered hours equal Chains work hours minus fixed work hours. The model comparison subtracts condition-only work hours instead. Each rate divides the signed difference by controls × simulated duration, then multiplies by 1,000. Ratios use summed hours. Negative results mean lost time. The map follows the industry filter and the baseline of the current view. The equipment chart always shows all three policies. No uncertainty interval or real-world validation is implied.</p>
 <h3>Sources and attribution</h3>
 <p><a href="https://ilostat.ilo.org/data/bulk/">ILO, ILOSTAT</a> · EMP_2EMP_SEX_ECO_NB_A, SEX_T, ECO_ISIC4_A–S. Extracted and adapted into a simulated sample by Chains under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The ILO has not endorsed this analysis. <a href="https://www.ilo.org/rights-and-permissions">ILO terms</a>. Sector labels abbreviated from <a href="https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_4_publication_English.pdf">UN ISIC Rev. 4</a>.</p>
 <p>Economy labels adapted from <a href="https://data.worldbank.org/indicator/NV.IND.MANF.CD">World Bank country metadata</a> with a Taiwan label supplied separately. Generalized map from <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a>, 1:110m, public domain. Some small territories appear only in the table. Boundaries are illustrative.</p><p id="vintages"></p>
@@ -79,11 +102,19 @@ footer{padding-top:15px}#scope{margin:0 auto 0 0}#meta{color:#c9dce6;font-size:1
 const data=/*DATA*/
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US'), signed=n=>(n>0?'+':'')+fmt(n);
 const color=n=>n<0?'neg':n>0?'pos':'';
+/*WORKFORCE*/
 const cells=data.countries.flatMap(c=>c.rows.map(r=>({...r,iso:c.iso,country:c.name,year:c.year,industry:data.sectors[r.sector].sector,count:Object.values(r.controls).reduce((a,b)=>a+b,0)})));
 const fields=['employment','count','parameters','fixed','condition','chains','updates','selected','requests'];
 function sum(rows){
- const a=Object.fromEntries(fields.map(k=>[k,0]));
- for(const row of rows)for(const k of fields)a[k]+=row[k];
+
+ const keys=fields.concat(laborFields);
+ const a=Object.fromEntries(keys.map(k=>[k,0]));
+ for(const row of rows)for(const k of keys)a[k]+=row[k];
+ for(const policy of policies){
+  const k=policy+'_activity';
+  a[k]={planned:0,repair:0,inspections:0};
+  for(const row of rows)for(const task in a[k])a[k][task]+=row[k][task];
+ }
  a.gain=a.chains-a.fixed;a.model=a.chains-a.condition;a.total=a.count*data.hours;
  a.rate=a.total?1000*a.gain/a.total:0;return a;
 }
@@ -104,6 +135,67 @@ const baseChannels=data.channels.slice(0,16),extra=data.channels.slice(16);
 $('inputs').innerHTML='<h3>Shared inputs</h3><p>'+baseChannels.join(' · ')+'</p><h3>Drift inputs from hour 12</h3><p>'+extra.join(' · ')+'</p>'+
  data.families.map(([k,names])=>'<h3>'+k[0].toUpperCase()+k.slice(1)+' proxies</h3><p>'+names.join(' · ')+'</p>').join('');
 let mode='country',sort='gain',direction=-1,visible=[],current=[];
+let work=data.workforce, assumptionsNow={...defaults};
+const laborFields=Object.keys(laborImpact(cells[0],defaults,'fixed',data.hours));
+const round=n=>Math.round(n*100)/100||0;
+const num=n=>fmt(round(n)),sign=n=>signed(round(n));
+function calculate(){
+ for(const r of cells)Object.assign(r,laborImpact(r,assumptionsNow,$('laborBase').value,data.hours));
+}
+function settings(){
+ $('settings').innerHTML=assumptions.map(([k,label,,min,max])=>
+  '<label>'+label+'<input required type="number" step="any" name="'+k+'" min="'+min+'" max="'+max+'" value="'+assumptionsNow[k]+'"></label>').join('');
+}
+function showWork(rows,a){
+ const base=$('laborBase').value;
+ const repairDelta=a[base+'_activity'].repair-a.chains_activity.repair;
+ const cross=assumptionsNow.repair-a.saved/repairDelta;
+ const threshold=repairDelta!==0 && cross>=0
+   ? 'Labor demand breaks even at '+num(60*cross)+' technician-minutes per repair downtime hour. Chains releases labor '+(repairDelta>0?'above':'below')+' that level.'
+   : repairDelta===0?'Both policies have the same repair downtime. Repair staffing cannot change this difference.':'No break-even at nonnegative repair staffing.';
+ const lower=rows.filter(r=>r.saved>0).length,higher=rows.filter(r=>r.saved<0).length;
+ $('threshold').textContent=threshold+' Across country × industry rows, '+fmt(lower)+' need less labor, '+fmt(higher)+' need more and '+fmt(rows.length-higher-lower)+' are unchanged.';
+ const name=base==='fixed'?'fixed scheduling':'condition checks alone';
+ const h=assumptionsNow.weekly*assumptionsNow.weeks*data.hours/8760;
+ $('metrics').innerHTML=metric('Labor hours released',sign(a.saved),'Net vs '+name,color(a.saved))+
+  metric('FTE workload released',sign(a.fte),num(h)+' h per FTE this run',color(a.fte))+
+  metric('Labor h vs condition',sign(a.vsCondition),'Increment from model decisions',color(a.vsCondition))+
+  metric('Equipment h vs fixed',signed(a.gain),fmt(a.count)+' simulated controls');
+ const parts=policies.map(k=>workload(a,k,assumptionsNow));
+ const baseline=base==='fixed'?0:1;
+ const labels={planned:'Planned service',repair:'Failure repair',inspection:'Condition inspections',review:'Model reviews',operation:'Operating support',total:'Total person-hours'};
+ $('breakdown').innerHTML=Object.entries(labels).map(([k,label])=>{
+   const d=parts[baseline][k]-parts[2][k];
+   return '<tr><td>'+label+'</td>'+parts.map(p=>'<td>'+num(p[k])+'</td>').join('')+'<td class="'+color(d)+'">'+sign(d)+'</td></tr>';
+ }).join('');
+ const driver=Object.keys(labels).filter(k=>k!=='total').sort((x,y)=>Math.abs(parts[baseline][y]-parts[2][y])-Math.abs(parts[baseline][x]-parts[2][x]))[0];
+ const money=assumptionsNow.rate?' Estimated workload value difference: '+sign(a.value)+' USD.':'';
+ $('conclusion').innerHTML='<b>'+num(Math.abs(a.saved))+' person-hours '+(a.saved>0?'released':a.saved<0?'added':'net change')+'</b><p>Compared with '+name+', Chains '+(a.saved===0?'has the same workload.':'requires '+num(Math.abs(a.fte))+' '+(a.fte>0?'fewer':'more')+' full-time equivalents of work over this period. ')+
+ (parts[baseline][driver]===parts[2][driver]?'':' Largest change: '+labels[driver].toLowerCase()+' ('+sign(parts[baseline][driver]-parts[2][driver])+' h released).')+money+'</p>';
+ $('redistribution').innerHTML=[['Gross released h',a.released],['Additional h',a.added],['Reused h',a.reused],['Unassigned FTE',a.unassigned]].map(([k,v])=>'<div><small>'+k+'</small><h2>'+num(v)+'</h2></div>').join('');
+ $('sensitivity').textContent='Sensitivity to repair staffing · '+[0.25,1,2].map(crew=>crew+' crew: '+sign(laborImpact(a,{...assumptionsNow,repair:crew},base,data.hours).fte)+' FTE released').join('  /  ')+'. Other inputs stay fixed.';
+}
+function switchView(enable){
+ work=enable;
+ document.title=work?'Chains · Workforce impact simulator':'Chains · Global control atlas';
+ $('workPanel').hidden=!work;
+ $('view').textContent=work?'Equipment view':'Workforce view';
+ $('title').textContent=work?'Workforce impact simulator':'Global control atlas';
+ $('introText').textContent=work?'Scenario estimates for a synthetic sample. Positive values mean less labor is needed. Employment decisions are outside this model.':'Simulated equipment availability across industries. Employment data sizes the sample. All controls and hours are modeled.';
+ $('mapTitle').textContent=work?'Labor hours released per 1,000 scheduled':'Hours recovered per 1,000 scheduled';
+ $('baseline').hidden=work;
+ $('mapNote').textContent=work?'Labor vs selected baseline':'Gray · no sample';
+ sort=work?'saved':'gain';direction=-1; refresh();
+}
+$('laborForm').onsubmit=e=>{
+ e.preventDefault();
+ assumptionsNow=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));
+ calculate();refresh();
+};
+$('restore').onclick=()=>{assumptionsNow={...defaults};settings();calculate();refresh()};
+$('laborBase').onchange=()=>{calculate();refresh()};
+$('view').onclick=()=>switchView(!work);
+
 function metric(label,value,caption,cls=''){
  return '<div class="metric"><small>'+label+'</small><b class="'+cls+'">'+value+'</b><div>'+caption+'</div></div>';
 }
@@ -115,6 +207,7 @@ function stats(rows){
  metric('Sampled controls',fmt(a.count),types.size+' control types')+
  metric('Input parameters',fmt(a.parameters),fmt(a.selected)+' active at finish')+
  metric('Learning updates',fmt(a.updates),countries+' economies · '+sectors+' industries');
+ if(work)showWork(rows,a);
  const policies=[['Fixed schedule',a.total-a.fixed,'#8299ab'],['Condition only',a.total-a.condition,'#407598'],['Chains',a.total-a.chains,'#07847b']];
  const max=Math.max(1,...policies.map(p=>p[1]));
  $('policies').innerHTML=policies.map(([name,n,c])=>'<div class="policy"><div class="row">'+name+'<strong>'+fmt(n)+' h</strong></div><div class="bar"><div style="background:'+c+';width:'+n/max*100+'%"></div></div></div>').join('');
@@ -131,7 +224,7 @@ function hideTip(){$('tip').hidden=true}
 function drawMap(rows){
  const key=$('baseline').value;
  const scoped=new Map(group(rows,r=>r.iso).map(r=>[r.label,r]));
- const delta=a=>1000*(a.chains-a[key])/a.total;
+ const delta=a=>1000*(work?a.saved:a.chains-a[key])/a.total;
  const values=[...scoped.values()].map(delta);
  const peak=Math.max(.1,...values.map(Math.abs)),step=peak/3;
  const colors=['#b65330','#eaad7b','#dae4df','#a3dad0','#3da79b','#00665f'];
@@ -149,11 +242,12 @@ function drawMap(rows){
  }
  const n=x=>Number(x.toPrecision(2));
  $('legend').innerHTML=['< −'+n(step),'Loss','Even','Gain','≥ '+n(step),'≥ '+n(2*step)].map((k,i)=>'<i style="background:'+colors[i]+'"></i>'+k).join('');
- $('mapNote').textContent='Gray · no sample';
+ $('mapNote').textContent=work?'Labor vs '+($('laborBase').value==='fixed'?'fixed':'condition'):'Gray · no sample';
 }
 function columns(){
  const cols=[['label',mode==='country'?'Economy':mode==='sector'?'Industry':'Economy / industry']];
  if(mode!=='sector')cols.push(['year','Year']);
+ if(work)return cols.concat([['count','Controls'],['fixedLabor','Fixed labor h'],['conditionLabor','Condition h'],['chainsLabor','Chains labor h'],['saved','Released h'],['fte','FTE released'],['vsCondition','vs checks h'],['unassigned','Unassigned FTE']]);
  return cols.concat([['count','Controls'],['parameters','Parameters'],['fixed','Fixed h'],['condition','Condition h'],['chains','Chains h'],['gain','vs fixed h'],['model','vs condition h'],['rate','h / 1,000']]);
 }
 function table(){
@@ -168,6 +262,8 @@ function table(){
  return '<tr>'+cols.map(([k])=>{
   if(k==='label')return '<td>'+(i===undefined?'Filtered total':'<button data-row="'+i+'">'+r.label+'</button>')+'</td>';
   if(k==='year')return '<td>'+(r.year||'')+'</td>';
+  if(['saved','fte','vsCondition'].includes(k))return '<td class="'+color(r[k])+'">'+sign(r[k])+'</td>';
+  if(laborFields.includes(k))return '<td>'+num(r[k])+'</td>';
   if(['model','rate','gain'].includes(k))return '<td class="'+color(r[k])+'">'+signed(k==='rate'?+r[k].toFixed(2):r[k])+'</td>';
   return '<td>'+fmt(r[k])+'</td>';
  }).join('')+'</tr>';
@@ -185,7 +281,7 @@ function refresh(){
  stats(current);drawMap(rows);table();
 }
 function select(country,sector,next){
- hideTip();$('country').value=country;$('sector').value=sector;mode=next;sort='gain';direction=-1;$('search').value='';refresh();
+ hideTip();$('country').value=country;$('sector').value=sector;mode=next;sort=work?'saved':'gain';direction=-1;$('search').value='';refresh();
 }
 $('country').onchange=()=>select($('country').value,$('sector').value,$('country').value?'sector':'country');
 $('sector').onchange=()=>select($('country').value,$('sector').value,'country');
@@ -205,7 +301,15 @@ $('export').onclick=()=>{
  for(const group of visible)for(const r of group.list){
   text.push([r.country,r.iso,r.year,r.industry,r.employment,r.count,r.parameters,r.updates,r.selected,r.requests,r.fixed,r.condition,r.chains,r.chains-r.fixed,r.chains-r.condition,1000*(r.chains-r.fixed)/(r.count*data.hours),Object.entries(r.controls).map(([k,v])=>k+' × '+v).join(' | ')]);
  }
- download('chains-world.csv',text.map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'));
+ if(work){
+   const activities=policies.flatMap(policy=>['planned','repair','inspections'].map(k=>[policy+'_activity',k]));
+   text[0].push('Simulation hours','Seed','Workforce baseline',...activities.map(([k,t])=>k+' '+t),...laborFields,...assumptions.map(a=>a[1]));
+   let i=1;
+   for(const group of visible)for(const r of group.list){
+     text[i++].push(data.hours,data.seed,$('laborBase').value,...activities.map(([k,t])=>r[k][t]),...laborFields.map(k=>r[k]),...assumptions.map(([k])=>assumptionsNow[k]));
+   }
+ }
+ download(work?'chains-workforce.csv':'chains-world.csv',text.map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'));
 };
-refresh();
+settings();calculate();switchView(work);
 </script></body></html>

@@ -62,3 +62,30 @@ fn world_rejects_unrelated_pump_modes() {
     assert!(!status.status.success());
     assert!(status.stdout.is_empty());
 }
+
+#[test]
+fn workforce_includes_policy_activity_and_adjustable_assumptions() {
+    let out = Command::new(env!("CARGO_BIN_EXE_industry"))
+        .args(["simulate", "1", "42", "--workforce"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let html = String::from_utf8(out.stdout).unwrap();
+    assert!(html.contains("function laborImpact("));
+    assert!(html.contains("Workforce assumptions"));
+    let json = html
+        .split_once("const data=")
+        .unwrap()
+        .1
+        .split_once(";const outlines=")
+        .unwrap()
+        .0;
+    let data: Value = serde_json::from_str(json).unwrap();
+    assert_eq!(data["workforce"], true);
+    let cell = &data["countries"][0]["rows"][0];
+    assert_eq!(cell["fixed_activity"]["inspections"], 0);
+    assert_eq!(cell["chains_activity"]["inspections"], cell["chains"]);
+    assert_eq!(cell["condition_activity"]["inspections"], cell["condition"]);
+    assert_eq!(cell["chains_activity"]["repair"], 0);
+    assert_eq!(cell["requests"], 0);
+}

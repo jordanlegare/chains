@@ -2,7 +2,7 @@
 
 **Chains is a local Rust program for learning from equipment telemetry, tracking maintenance and comparing simulated control policies.** It builds one CPU executable named `industry`. It reads YAML, CSV and JSON Lines and writes local files and standard output. You can start with a single observation, a historical CSV, or a synthetic experiment.
 
-[Run the world simulation](#run-the-world-simulation) · [Command reference](#command-reference) · [Global atlas](#global-control-atlas) · [Industry comparison](#compare-work-hours-across-industries) · [Automatic discovery](#automatic-control-discovery) · [Fleet schedules](#stream-observations-and-schedule-work) · [Parallel saves](#parallel-inference-and-automatic-saves) · [Online learning](#persistent-online-learning) · [Pump experiment](#predictive-maintenance) · [Regression](#numeric-regression) · [Recovery](#troubleshooting-and-recovery) · [Verification](#verify)
+[Run the world simulation](#run-the-world-simulation) · [Command reference](#command-reference) · [Workforce simulator](#workforce-impact-simulator) · [Global atlas](#global-control-atlas) · [Industry comparison](#compare-work-hours-across-industries) · [Automatic discovery](#automatic-control-discovery) · [Fleet schedules](#stream-observations-and-schedule-work) · [Parallel saves](#parallel-inference-and-automatic-saves) · [Online learning](#persistent-online-learning) · [Pump experiment](#predictive-maintenance) · [Regression](#numeric-regression) · [Recovery](#troubleshooting-and-recovery) · [Verification](#verify)
 
 **Scope.** Live discovery works on data you supply. Chains does not scan networks, poll equipment, write PLC registers, actuate devices, schedule technicians or certify maintenance intervals. The fleet learner estimates current normalized wear. Only the dedicated pump experiment projects a 12-hour trajectory and searches a control policy. Validate your units, telemetry, thresholds and models independently before using any result in operational decisions.
 
@@ -50,7 +50,7 @@ industry fleet live PROFILE --state FILE
 industry fleet inventory PROFILE --state FILE
 industry fleet status PROFILE --state FILE
 industry live PROFILE --state FILE
-industry simulate [HOURS] [SEED] [--fixed | --compare | --world | --report | --stream] [--config FILE] [--state FILE]
+industry simulate [HOURS] [SEED] [--fixed | --compare | --world | --workforce | --report | --stream] [--config FILE] [--state FILE]
 industry create [CONFIG]
 industry run [CONFIG] [--trace]
 industry save SNAPSHOT [CONFIG]
@@ -66,6 +66,7 @@ Use `fleet live` for multiple assets and changing parameter sets. Use `live` for
 | Multiple assets and changing telemetry | [`fleet simulate`, `fleet live`, `fleet inventory` and `fleet status`](#fleet-maintenance) | Per-asset learning, discovery and maintenance schedules |
 | Ordered measurements and a known numeric target | [`create` and `run --trace`](#numeric-regression) | A scalar prediction averaged across saved chains, with intermediate values for debugging |
 | Named equipment readings with optional outcomes | [`live PROFILE --state FILE`](#persistent-online-learning) | Persistent online corrections and selected sensors |
+| Workforce scenarios | [`simulate --workforce`](#workforce-impact-simulator) | Interactive staffing, labor cost and sensitivity analysis by country and industry |
 | Worldwide synthetic sample | [`simulate --world`](#global-control-atlas) | Offline HTML5 atlas with country and industry comparisons, model effect and CSV export |
 | All catalog controls | [`simulate --compare`](#compare-work-hours-across-industries) | Live progress, work hours recovered by industry and detailed JSON for every control |
 | A pump scenario in YAML | [`simulate --report`](#predictive-maintenance) | An offline comparison with alarm hours, servicing, speed, resource use and forecast errors |
@@ -110,6 +111,54 @@ Selected results for 720 hours and seed 42 with all signals admitted follow. The
 Read `fleet.totals`, `fleet.by_industry` and `fleet.by_control` in `comparison.json`. Each control includes its `industry`, admitted `signals` and `summary`. Summaries contain `controls`, `parameters`, `recovered_work_hours`, `model_service_requests` and the `fixed` and `adaptive` hour breakdowns (`work_hours`, `planned_downtime`, `repair_downtime`). A model request counts when issued, even if its service would begin after the run ends. `fleet.assumptions` records the timing and thresholds.
 
 For the separate pump benchmark, read `alarms` alongside `mean_speed`, `mean_cooling` and `mean_oil`. A lower alarm count may come with slower operation or higher resource use. [Generate the offline pump replay](#predictive-maintenance) to see when those trade-offs occur.
+
+## Workforce impact simulator
+
+**Explore the example.** Download [the one-year workforce report](chains-workforce.html) with GitHub’s **Download raw file** button. Open the saved file in a browser with JavaScript enabled. The report runs offline. You can change staffing assumptions without installing Rust or rerunning the simulation.
+
+**Run a fresh simulation.** Follow the [setup instructions](#run-the-world-simulation) to install Rust and clone the repository. From the directory containing `Cargo.toml`, run the following on Linux or macOS.
+
+```sh
+cargo build --release --locked
+./target/release/industry simulate 8760 42 --workforce > my-workforce.html
+```
+
+On Windows, run these commands in PowerShell.
+
+```powershell
+cargo build --release --locked
+cmd.exe /c "target\release\industry.exe simulate 8760 42 --workforce > my-workforce.html"
+```
+
+Wait for `World 182/182 economies` and the terminal prompt to return, then open **my-workforce.html**. The terminal reports equipment-hours. The browser calculates person-hours and full-time equivalent (FTE) workloads from the recorded maintenance events.
+
+The standalone `--workforce` mode defaults to 8,760 hours and seed 42. Newly generated `--world` reports also offer **Workforce view** for their own duration. Older reports lack activity counters and need a fresh simulation. Choose a new filename to preserve earlier results.
+
+### What the one-year run says
+
+The 6,269 synthetic controls gained **1,829,080 equipment-hours** against fixed scheduling. To estimate staffing demand, the [world simulation](src/fleet/compare/world.rs) separately records planned and repair downtime within the run, condition inspections on operating equipment and extra model requests. Equipment availability alone cannot establish how many staff hours change.
+
+| Assumed work, in person-hours | Fixed | Condition checks | Chains |
+|---|---:|---:|---:|
+| Planned service, one technician per offline hour | 309,062 | 723,890 | 729,530 |
+| Repair, two technicians per offline hour | 4,499,096 | 0 | 0 |
+| Inspections, five minutes each | 0 | 190,417.08 | 190,394.17 |
+| Model reviews, 15 minutes each | 0 | 0 | 7,548.75 |
+| **Total** | **4,808,158** | **914,307.08** | **927,472.92** |
+
+With those illustrative assumptions, Chains requires 3,880,685.08 fewer person-hours than fixed service, equivalent to **1,865.71 full-time workloads** at 40 hours × 52 weeks. Compared with condition checks alone, Chains requires **13,165.83 more person-hours**, or 6.33 extra full-time workloads, and delivers 5,640 fewer equipment-hours. For this run the modeled gains come from condition checks. The extra model decisions increase workload.
+
+**Repair staffing drives the result.** The fixed policy includes 2,249,548 repair downtime hours. Keeping other assumptions fixed, the comparison breaks even at 16.49 technician-minutes per repair downtime hour. At 15 minutes (repair crew 0.25), Chains requires 26.93 additional full-time workloads versus fixed service. A repair crew of two assumes both people work through every outage. Validate time waiting for parts or access against actual hands-on time.
+
+### Run a staffing scenario
+
+1. Choose a country, industry and baseline. Compare both fixed scheduling and condition checks alone. The second comparison isolates the effect of adding model reviews.
+2. Enter average planned and repair crew coverage, person-minutes per inspection and review, and optional operating support per online hour. Choose **Apply scenario**. These are editable assumptions shared across the sample. Changing them recalculates labor and cost for the same equipment events.
+3. Set hours per week and working weeks per year. The [workload calculation](src/fleet/compare/workforce.js) divides person-hours released by weekly hours × weeks × simulated hours / 8,760. For a short run this is an average staffing equivalent over the observed period, sensitive to maintenance timing.
+4. Set the share of released capacity reused elsewhere. The default is 100%. Each country × industry cell accounts for released and added workloads separately before aggregation. Unassigned FTE is the unreused share of positive releases. A positive hourly cost values the net workload change in USD at a single user-supplied rate. The default zero disables valuation. This excludes equipment, training and implementation costs.
+5. Use **Results explorer** to compare economies and industries. **Export CSV** includes the selected baseline, inputs, event totals and resulting workload for each matching country × industry row. Export before closing the tab to keep your scenario. Reloading the page or choosing **Restore defaults** resets the numeric assumptions.
+
+Positive differences mean labor released. Negative differences mean additional work. This synthetic sample supplies no evidence of headcount reductions or actual layoffs. It assumes tasks add without overlap, unlimited crew availability and no scheduling delays. Before drawing staffing conclusions, measure actual technician time, inspection automation, overtime, travel, minimum shift coverage, unfilled positions, reassignment options and local costs. Employment data sizes the sample only.
 
 ## Global control atlas
 
@@ -308,7 +357,7 @@ The [stream pipeline](src/checkpoint.rs) has one inference worker and one ordere
 | `simulate --stream --state FILE` | Every valid row | Pump session, previous forecast model, feature selection and stability |
 | `simulate --state FILE` with CSV output | End of each successfully written chunk | Session, simulated plant, hour and random generator |
 | `create` | End of each training run | A new chain file with the best training epoch and normalization |
-| `fleet simulate`, `simulate --compare`, `simulate --world`, `simulate --report`, `run`, `inventory` and `status` | No model writes | Redirect results if you want to keep them |
+| `fleet simulate`, `simulate --compare`, `simulate --world`, `simulate --workforce`, `simulate --report`, `run`, `inventory` and `status` | No model writes | Redirect results if you want to keep them |
 
 The first three modes overlap saving and inference when input is already available. A client that waits for each reply before sending another row sees the full save latency. The pump also runs planning and learning on a separate two-worker pool. Fleet snapshots share unchanged assets through reference counting and copy the asset being edited. Scalar snapshots share the frozen ensemble. The memory budget excludes the extra index and temporary copies.
 
@@ -635,6 +684,8 @@ Back up the profile, executable version, retained telemetry, service records and
 5. Review suggested controls and tasks with the equipment owner before adopting a maintenance plan. Synthetic coefficients, catalog inspection hints and model confidence proxies are experimental.
 
 ## Verify
+
+Run `node tests/workforce.cjs` to check the interactive workforce calculations with Node.js. The report itself needs only a browser.
 
 The test suite exercises catalog coverage, industry totals, downtime accounting, discovery and confirmation, dynamic parameter windows, checkpoint equivalence across restarts, overlapping inference and save failure, service scheduling, memory pressure, pump forecasts, numeric training and snapshot validation.
 

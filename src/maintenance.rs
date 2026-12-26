@@ -701,10 +701,11 @@ fn compare(cfg: &Config) -> Result<()> {
 
 pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
     let usage =
-        "Usage: industry simulate [hours] [seed] [--fixed | --compare | --world | --report | --stream] [--state FILE] [--config FILE]";
+        "Usage: industry simulate [hours] [seed] [--fixed | --compare | --world | --workforce | --report | --stream] [--state FILE] [--config FILE]";
     let mut state = None;
     let mut mode = String::new();
     let mut world = false;
+    let mut workforce = false;
     let mut configured = false;
     let mut numbers = vec![];
     let mut cfg = Config::default();
@@ -713,6 +714,10 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
             "--state" => {
                 ensure!(state.is_none(), "{usage}");
                 state = Some(std::path::PathBuf::from(args.next().context(usage)?));
+            }
+            "--workforce" => {
+                ensure!(!workforce, "{usage}");
+                workforce = true;
             }
             "--world" => {
                 ensure!(!world, "{usage}");
@@ -752,14 +757,19 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
         "--state supports CSV simulations or --stream"
     );
     cfg.validate()?;
-    if world {
+    if world || workforce {
         ensure!(
             matches!(mode.as_str(), "" | "--compare") && !configured && state.is_none(),
-            "Usage: industry simulate [hours] [seed] --world"
+            "Usage: industry simulate [hours] [seed] --world | --workforce"
         );
         return crate::fleet::compare::world::run(
-            cfg.hours as u64,
+            if workforce && numbers.is_empty() {
+                8760
+            } else {
+                cfg.hours as u64
+            },
             cfg.seed,
+            workforce,
             std::io::stdout().lock(),
         );
     }

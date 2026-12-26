@@ -1,5 +1,5 @@
 //! A bounded, offline panel of independent synthetic equipment trials.
-//! Employment sizes the sample. It is never converted into installed assets or labour savings.
+//! Employment sizes the sample. Workforce scenarios use maintenance events only.
 use super::*;
 use rayon::prelude::*;
 
@@ -105,6 +105,21 @@ struct Country {
     year: u16,
     rows: Vec<Cell>,
 }
+// Time spent offline is clipped at the run boundary by Machine::step.
+// Inspections count only readings taken while an asset is operating.
+#[derive(Default, Serialize)]
+struct Activity {
+    planned: u64,
+    repair: u64,
+    inspections: u64,
+}
+impl Activity {
+    fn add_machine(&mut self, machine: &Machine) {
+        self.planned += machine.hours.planned_downtime;
+        self.repair += machine.hours.repair_downtime;
+    }
+}
+
 #[derive(Default, Serialize)]
 struct Cell {
     sector: usize,
@@ -114,6 +129,9 @@ struct Cell {
     updates: u64,
     selected: u64,
     requests: u64,
+    fixed_activity: Activity,
+    condition_activity: Activity,
+    chains_activity: Activity,
     fixed: u64,
     condition: u64,
     chains: u64,
@@ -264,6 +282,7 @@ fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) {
         }
         let inspect = h.is_multiple_of(PERIOD);
         if condition.step(h, phase, c).is_some() {
+            cell.condition_activity.inspections += u64::from(inspect);
             condition.schedule(inspect && condition.plant.wear >= THRESHOLD);
         }
         let Some(raw) = chains.step(h, phase, c) else {
@@ -298,6 +317,10 @@ fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) {
     }
     *cell.controls.entry(c.control.clone()).or_default() += 1;
     cell.parameters += width as u64;
+    cell.fixed_activity.add_machine(&fixed);
+    cell.condition_activity.add_machine(&condition);
+    cell.chains_activity.add_machine(&chains);
+    cell.chains_activity.inspections += learner.samples;
     cell.updates += learner.samples;
     cell.selected += learner.added - learner.retired;
     cell.fixed += fixed.hours.work_hours;
@@ -344,7 +367,7 @@ fn simulate(
     })
 }
 
-pub(crate) fn run(hours: u64, seed: u64, mut out: impl Write) -> Result<()> {
+pub(crate) fn run(hours: u64, seed: u64, workforce: bool, mut out: impl Write) -> Result<()> {
     let sectors = csv::Reader::from_reader(SECTORS)
         .deserialize::<Sector>()
         .collect::<Result<Vec<_>, _>>()?;
@@ -399,7 +422,7 @@ pub(crate) fn run(hours: u64, seed: u64, mut out: impl Write) -> Result<()> {
         eprintln!("World {}/{} economies | {count} sampled controls | {parameters} parameters | {gain:+} simulated equipment-hours",countries.len(),panel.len());
     }
     let payload = json!({
-        "hours":hours, "seed":seed.to_string(), "countries":countries,
+        "hours":hours, "seed":seed.to_string(), "workforce":workforce, "countries":countries,
         "sectors":sectors, "controls":controls, "families":FAMILIES,
         "channels":[
             "demand","feedback","stress","error","absolute error","demand change",
@@ -409,7 +432,9 @@ pub(crate) fn run(hours: u64, seed: u64, mut out: impl Write) -> Result<()> {
             "drift × feedback","drift × error","drift × smoothed stress","drift × travel"
         ]
     });
-    let (head, tail) = include_str!("world.html")
+    let template =
+        include_str!("world.html").replace("/*WORKFORCE*/", include_str!("workforce.js"));
+    let (head, tail) = template
         .split_once("/*DATA*/")
         .context("Missing report marker")?;
     write!(
@@ -420,4 +445,32 @@ pub(crate) fn run(hours: u64, seed: u64, mut out: impl Write) -> Result<()> {
     )?;
     out.flush()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labor_counts_only_observed_events_and_clipped_downtime() {
+        let controls = catalog().unwrap();
+        let mut cell = Cell::default();
+        for c in controls.values() {
+            trial(c, 720, 42, &mut cell);
+        }
+        let total = controls.len() as u64 * 720;
+        for (online, a) in [
+            (cell.fixed, &cell.fixed_activity),
+            (cell.condition, &cell.condition_activity),
+            (cell.chains, &cell.chains_activity),
+        ] {
+            assert_eq!(online + a.planned + a.repair, total);
+        }
+        assert_eq!(cell.fixed_activity.inspections, 0);
+        assert!(cell.fixed_activity.repair > 0);
+        assert!(cell.condition_activity.inspections > 0);
+        assert_eq!(cell.chains_activity.inspections, cell.updates);
+        assert!(cell.updates <= controls.len() as u64 * 30);
+        assert!(cell.chains_activity.planned > 0);
+    }
 }
