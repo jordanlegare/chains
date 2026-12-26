@@ -1,4 +1,5 @@
 //! Equipment-specific scalar prediction with optional frozen numeric chains.
+use crate::snapshot;
 use crate::{
     adaptive::{Growth, Layer},
     checkpoint::{pipeline, Store},
@@ -6,7 +7,6 @@ use crate::{
     Config,
 };
 use anyhow::{ensure, Context, Result};
-use crate::snapshot;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{

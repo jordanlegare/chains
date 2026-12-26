@@ -1,0 +1,1556 @@
+{
+  "batches_per_control": 1200,
+  "chains_minus_condition_95": {
+    "high": 15.33118625933998,
+    "low": -3.6999362593400704,
+    "mean": 5.8156249999999545
+  },
+  "controls": [
+    "pump",
+    "filter",
+    "chiller",
+    "servo",
+    "ups",
+    "sensor"
+  ],
+  "forecast": [
+    {
+      "control": "pump",
+      "metrics": {
+        "abstentions": 13,
+        "accepted": [
+          false,
+          false,
+          true
+        ],
+        "coverage": 0.8047337278106509,
+        "interval_radius": 0.04159242257575528,
+        "mae": 0.025400850076223825,
+        "model_bytes": 296,
+        "seed": 555,
+        "test_count": 169,
+        "width": 4,
+        "width_one_mae": 0.028695541478662528
+      }
+    },
+    {
+      "control": "filter",
+      "metrics": {
+        "abstentions": 10,
+        "accepted": [
+          false,
+          true,
+          false
+        ],
+        "coverage": 0.8455882352941176,
+        "interval_radius": 0.038364609120848325,
+        "mae": 0.02245290396351412,
+        "model_bytes": 296,
+        "seed": 555,
+        "test_count": 136,
+        "width": 3,
+        "width_one_mae": 0.02587002074584144
+      }
+    },
+    {
+      "control": "chiller",
+      "metrics": {
+        "abstentions": 18,
+        "accepted": [
+          false,
+          true,
+          false
+        ],
+        "coverage": 0.8553459119496856,
+        "interval_radius": 0.05072569753489409,
+        "mae": 0.03296728733475965,
+        "model_bytes": 296,
+        "seed": 555,
+        "test_count": 159,
+        "width": 3,
+        "width_one_mae": 0.03601711072190586
+      }
+    },
+    {
+      "control": "servo",
+      "metrics": {
+        "abstentions": 16,
+        "accepted": [
+          true,
+          false,
+          false
+        ],
+        "coverage": 0.8764705882352941,
+        "interval_radius": 0.032537397501424925,
+        "mae": 0.016360411767078035,
+        "model_bytes": 296,
+        "seed": 555,
+        "test_count": 170,
+        "width": 2,
+        "width_one_mae": 0.018288276868545176
+      }
+    },
+    {
+      "control": "ups",
+      "metrics": {
+        "abstentions": 9,
+        "accepted": [
+          true,
+          false,
+          true
+        ],
+        "coverage": 0.9150326797385621,
+        "interval_radius": 0.05463529482692925,
+        "mae": 0.033075028417682485,
+        "model_bytes": 296,
+        "seed": 555,
+        "test_count": 153,
+        "width": 4,
+        "width_one_mae": 0.03622994033496882
+      }
+    },
+    {
+      "control": "sensor",
+      "metrics": {
+        "abstentions": 15,
+        "accepted": [
+          true,
+          true,
+          false
+        ],
+        "coverage": 0.9411764705882353,
+        "interval_radius": 0.0627466982569845,
+        "mae": 0.04196270590234767,
+        "model_bytes": 296,
+        "seed": 555,
+        "test_count": 153,
+        "width": 3,
+        "width_one_mae": 0.044803909849297725
+      }
+    }
+  ],
+  "paired_cost_minus_fixed_95": [
+    {
+      "high": 0.0,
+      "low": 0.0,
+      "mean": 0.0
+    },
+    {
+      "high": -571.2426896688784,
+      "low": -649.6885603311215,
+      "mean": -610.4656249999999
+    },
+    {
+      "high": -566.0754166018469,
+      "low": -643.2245833981533,
+      "mean": -604.6500000000001
+    },
+    {
+      "high": -556.0960395903454,
+      "low": -631.7602104096544,
+      "mean": -593.9281249999999
+    },
+    {
+      "high": -545.9215413116526,
+      "low": -622.790958688347,
+      "mean": -584.3562499999998
+    },
+    {
+      "high": -564.0947546381681,
+      "low": -639.4427453618321,
+      "mean": -601.7687500000001
+    },
+    {
+      "high": -655.6666792076525,
+      "low": -732.7083207923475,
+      "mean": -694.1875
+    },
+    {
+      "high": -584.2684558322579,
+      "low": -658.5502941677418,
+      "mean": -621.4093749999998
+    }
+  ],
+  "policies": [
+    "fixed",
+    "condition",
+    "chains",
+    "ewma",
+    "rls",
+    "kalman",
+    "oracle",
+    "tuned_condition"
+  ],
+  "scenario": "synthetic-batches-v1",
+  "trials": [
+    {
+      "scores": [
+        {
+          "cost": 3009.0,
+          "deadline_violations": 4,
+          "downtime": 863,
+          "failures": 105,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 23
+        },
+        {
+          "cost": 2433.55,
+          "deadline_violations": 3,
+          "downtime": 697,
+          "failures": 79,
+          "false_alarms": 0,
+          "inspections": 531,
+          "output": 7200,
+          "planned": 65
+        },
+        {
+          "cost": 2457.05,
+          "deadline_violations": 3,
+          "downtime": 705,
+          "failures": 79,
+          "false_alarms": 0,
+          "inspections": 521,
+          "output": 7200,
+          "planned": 73
+        },
+        {
+          "cost": 2412.1,
+          "deadline_violations": 3,
+          "downtime": 693,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 502,
+          "output": 7200,
+          "planned": 77
+        },
+        {
+          "cost": 2421.75,
+          "deadline_violations": 3,
+          "downtime": 696,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 515,
+          "output": 7200,
+          "planned": 80
+        },
+        {
+          "cost": 2400.2,
+          "deadline_violations": 3,
+          "downtime": 689,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 504,
+          "output": 7200,
+          "planned": 73
+        },
+        {
+          "cost": 2312.0,
+          "deadline_violations": 2,
+          "downtime": 668,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 52
+        },
+        {
+          "cost": 2412.55,
+          "deadline_violations": 3,
+          "downtime": 690,
+          "failures": 79,
+          "false_alarms": 0,
+          "inspections": 531,
+          "output": 7200,
+          "planned": 58
+        }
+      ],
+      "seed": 0
+    },
+    {
+      "scores": [
+        {
+          "cost": 3062.0,
+          "deadline_violations": 3,
+          "downtime": 878,
+          "failures": 107,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 22
+        },
+        {
+          "cost": 2474.05,
+          "deadline_violations": 3,
+          "downtime": 709,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 541,
+          "output": 7200,
+          "planned": 69
+        },
+        {
+          "cost": 2488.2,
+          "deadline_violations": 3,
+          "downtime": 714,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 524,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2496.35,
+          "deadline_violations": 3,
+          "downtime": 717,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 507,
+          "output": 7200,
+          "planned": 77
+        },
+        {
+          "cost": 2498.9,
+          "deadline_violations": 3,
+          "downtime": 718,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 498,
+          "output": 7200,
+          "planned": 78
+        },
+        {
+          "cost": 2493.0,
+          "deadline_violations": 3,
+          "downtime": 716,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 500,
+          "output": 7200,
+          "planned": 76
+        },
+        {
+          "cost": 2393.0,
+          "deadline_violations": 3,
+          "downtime": 691,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 51
+        },
+        {
+          "cost": 2447.05,
+          "deadline_violations": 3,
+          "downtime": 700,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 541,
+          "output": 7200,
+          "planned": 60
+        }
+      ],
+      "seed": 1
+    },
+    {
+      "scores": [
+        {
+          "cost": 3087.0,
+          "deadline_violations": 4,
+          "downtime": 885,
+          "failures": 108,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 21
+        },
+        {
+          "cost": 2492.55,
+          "deadline_violations": 3,
+          "downtime": 714,
+          "failures": 81,
+          "false_alarms": 0,
+          "inspections": 531,
+          "output": 7200,
+          "planned": 66
+        },
+        {
+          "cost": 2507.2,
+          "deadline_violations": 3,
+          "downtime": 719,
+          "failures": 81,
+          "false_alarms": 0,
+          "inspections": 524,
+          "output": 7200,
+          "planned": 71
+        },
+        {
+          "cost": 2515.3,
+          "deadline_violations": 3,
+          "downtime": 722,
+          "failures": 81,
+          "false_alarms": 0,
+          "inspections": 506,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2530.4,
+          "deadline_violations": 3,
+          "downtime": 727,
+          "failures": 81,
+          "false_alarms": 0,
+          "inspections": 508,
+          "output": 7200,
+          "planned": 79
+        },
+        {
+          "cost": 2506.1,
+          "deadline_violations": 3,
+          "downtime": 719,
+          "failures": 81,
+          "false_alarms": 0,
+          "inspections": 502,
+          "output": 7200,
+          "planned": 71
+        },
+        {
+          "cost": 2421.0,
+          "deadline_violations": 3,
+          "downtime": 699,
+          "failures": 81,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 51
+        },
+        {
+          "cost": 2477.55,
+          "deadline_violations": 3,
+          "downtime": 709,
+          "failures": 81,
+          "false_alarms": 0,
+          "inspections": 531,
+          "output": 7200,
+          "planned": 61
+        }
+      ],
+      "seed": 2
+    },
+    {
+      "scores": [
+        {
+          "cost": 3121.0,
+          "deadline_violations": 4,
+          "downtime": 895,
+          "failures": 109,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 23
+        },
+        {
+          "cost": 2458.55,
+          "deadline_violations": 2,
+          "downtime": 704,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 531,
+          "output": 7200,
+          "planned": 64
+        },
+        {
+          "cost": 2472.85,
+          "deadline_violations": 2,
+          "downtime": 709,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 517,
+          "output": 7200,
+          "planned": 69
+        },
+        {
+          "cost": 2490.6,
+          "deadline_violations": 2,
+          "downtime": 715,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 512,
+          "output": 7200,
+          "planned": 75
+        },
+        {
+          "cost": 2499.0,
+          "deadline_violations": 2,
+          "downtime": 718,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 500,
+          "output": 7200,
+          "planned": 78
+        },
+        {
+          "cost": 2483.9,
+          "deadline_violations": 2,
+          "downtime": 713,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 498,
+          "output": 7200,
+          "planned": 73
+        },
+        {
+          "cost": 2399.0,
+          "deadline_violations": 2,
+          "downtime": 693,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 53
+        },
+        {
+          "cost": 2446.55,
+          "deadline_violations": 2,
+          "downtime": 700,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 531,
+          "output": 7200,
+          "planned": 60
+        }
+      ],
+      "seed": 3
+    },
+    {
+      "scores": [
+        {
+          "cost": 3258.0,
+          "deadline_violations": 4,
+          "downtime": 934,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 22
+        },
+        {
+          "cost": 2601.85,
+          "deadline_violations": 4,
+          "downtime": 745,
+          "failures": 85,
+          "false_alarms": 0,
+          "inspections": 537,
+          "output": 7200,
+          "planned": 65
+        },
+        {
+          "cost": 2590.9,
+          "deadline_violations": 3,
+          "downtime": 743,
+          "failures": 84,
+          "false_alarms": 0,
+          "inspections": 518,
+          "output": 7200,
+          "planned": 71
+        },
+        {
+          "cost": 2617.35,
+          "deadline_violations": 3,
+          "downtime": 752,
+          "failures": 84,
+          "false_alarms": 0,
+          "inspections": 507,
+          "output": 7200,
+          "planned": 80
+        },
+        {
+          "cost": 2626.15,
+          "deadline_violations": 4,
+          "downtime": 755,
+          "failures": 84,
+          "false_alarms": 0,
+          "inspections": 503,
+          "output": 7200,
+          "planned": 83
+        },
+        {
+          "cost": 2608.0,
+          "deadline_violations": 3,
+          "downtime": 749,
+          "failures": 84,
+          "false_alarms": 0,
+          "inspections": 500,
+          "output": 7200,
+          "planned": 77
+        },
+        {
+          "cost": 2511.0,
+          "deadline_violations": 3,
+          "downtime": 725,
+          "failures": 84,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 53
+        },
+        {
+          "cost": 2580.85,
+          "deadline_violations": 4,
+          "downtime": 738,
+          "failures": 85,
+          "false_alarms": 0,
+          "inspections": 537,
+          "output": 7200,
+          "planned": 58
+        }
+      ],
+      "seed": 4
+    },
+    {
+      "scores": [
+        {
+          "cost": 3255.0,
+          "deadline_violations": 4,
+          "downtime": 933,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 21
+        },
+        {
+          "cost": 2651.65,
+          "deadline_violations": 3,
+          "downtime": 759,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 533,
+          "output": 7200,
+          "planned": 63
+        },
+        {
+          "cost": 2677.6,
+          "deadline_violations": 3,
+          "downtime": 768,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 512,
+          "output": 7200,
+          "planned": 72
+        },
+        {
+          "cost": 2683.0,
+          "deadline_violations": 3,
+          "downtime": 770,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 500,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2694.9,
+          "deadline_violations": 3,
+          "downtime": 774,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 498,
+          "output": 7200,
+          "planned": 78
+        },
+        {
+          "cost": 2679.55,
+          "deadline_violations": 3,
+          "downtime": 769,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 491,
+          "output": 7200,
+          "planned": 73
+        },
+        {
+          "cost": 2586.0,
+          "deadline_violations": 3,
+          "downtime": 746,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 50
+        },
+        {
+          "cost": 2636.65,
+          "deadline_violations": 3,
+          "downtime": 754,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 533,
+          "output": 7200,
+          "planned": 58
+        }
+      ],
+      "seed": 5
+    },
+    {
+      "scores": [
+        {
+          "cost": 3068.0,
+          "deadline_violations": 4,
+          "downtime": 880,
+          "failures": 107,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 24
+        },
+        {
+          "cost": 2429.85,
+          "deadline_violations": 3,
+          "downtime": 697,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 537,
+          "output": 7200,
+          "planned": 73
+        },
+        {
+          "cost": 2447.25,
+          "deadline_violations": 3,
+          "downtime": 703,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 525,
+          "output": 7200,
+          "planned": 79
+        },
+        {
+          "cost": 2452.2,
+          "deadline_violations": 3,
+          "downtime": 705,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 504,
+          "output": 7200,
+          "planned": 81
+        },
+        {
+          "cost": 2480.15,
+          "deadline_violations": 3,
+          "downtime": 713,
+          "failures": 79,
+          "false_alarms": 0,
+          "inspections": 503,
+          "output": 7200,
+          "planned": 81
+        },
+        {
+          "cost": 2452.15,
+          "deadline_violations": 3,
+          "downtime": 705,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 503,
+          "output": 7200,
+          "planned": 81
+        },
+        {
+          "cost": 2352.0,
+          "deadline_violations": 3,
+          "downtime": 680,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 56
+        },
+        {
+          "cost": 2402.85,
+          "deadline_violations": 3,
+          "downtime": 688,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 537,
+          "output": 7200,
+          "planned": 64
+        }
+      ],
+      "seed": 6
+    },
+    {
+      "scores": [
+        {
+          "cost": 2953.0,
+          "deadline_violations": 3,
+          "downtime": 847,
+          "failures": 103,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 23
+        },
+        {
+          "cost": 2327.85,
+          "deadline_violations": 3,
+          "downtime": 667,
+          "failures": 75,
+          "false_alarms": 0,
+          "inspections": 537,
+          "output": 7200,
+          "planned": 67
+        },
+        {
+          "cost": 2348.0,
+          "deadline_violations": 3,
+          "downtime": 674,
+          "failures": 75,
+          "false_alarms": 0,
+          "inspections": 520,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2368.5,
+          "deadline_violations": 3,
+          "downtime": 681,
+          "failures": 75,
+          "false_alarms": 0,
+          "inspections": 510,
+          "output": 7200,
+          "planned": 81
+        },
+        {
+          "cost": 2377.05,
+          "deadline_violations": 3,
+          "downtime": 684,
+          "failures": 75,
+          "false_alarms": 0,
+          "inspections": 501,
+          "output": 7200,
+          "planned": 84
+        },
+        {
+          "cost": 2358.75,
+          "deadline_violations": 3,
+          "downtime": 678,
+          "failures": 75,
+          "false_alarms": 0,
+          "inspections": 495,
+          "output": 7200,
+          "planned": 78
+        },
+        {
+          "cost": 2256.0,
+          "deadline_violations": 3,
+          "downtime": 652,
+          "failures": 75,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 52
+        },
+        {
+          "cost": 2322.8,
+          "deadline_violations": 3,
+          "downtime": 664,
+          "failures": 76,
+          "false_alarms": 0,
+          "inspections": 536,
+          "output": 7200,
+          "planned": 56
+        }
+      ],
+      "seed": 7
+    },
+    {
+      "scores": [
+        {
+          "cost": 3112.0,
+          "deadline_violations": 3,
+          "downtime": 892,
+          "failures": 109,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 20
+        },
+        {
+          "cost": 2389.65,
+          "deadline_violations": 2,
+          "downtime": 685,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 533,
+          "output": 7200,
+          "planned": 69
+        },
+        {
+          "cost": 2401.1,
+          "deadline_violations": 2,
+          "downtime": 689,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 522,
+          "output": 7200,
+          "planned": 73
+        },
+        {
+          "cost": 2415.6,
+          "deadline_violations": 2,
+          "downtime": 694,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 512,
+          "output": 7200,
+          "planned": 78
+        },
+        {
+          "cost": 2427.3,
+          "deadline_violations": 2,
+          "downtime": 698,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 506,
+          "output": 7200,
+          "planned": 82
+        },
+        {
+          "cost": 2403.15,
+          "deadline_violations": 2,
+          "downtime": 690,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 503,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2321.0,
+          "deadline_violations": 2,
+          "downtime": 671,
+          "failures": 77,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 55
+        },
+        {
+          "cost": 2427.65,
+          "deadline_violations": 2,
+          "downtime": 695,
+          "failures": 79,
+          "false_alarms": 0,
+          "inspections": 533,
+          "output": 7200,
+          "planned": 63
+        }
+      ],
+      "seed": 8
+    },
+    {
+      "scores": [
+        {
+          "cost": 2514.0,
+          "deadline_violations": 3,
+          "downtime": 722,
+          "failures": 87,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 26
+        },
+        {
+          "cost": 1820.15,
+          "deadline_violations": 2,
+          "downtime": 523,
+          "failures": 56,
+          "false_alarms": 0,
+          "inspections": 543,
+          "output": 7200,
+          "planned": 75
+        },
+        {
+          "cost": 1809.5,
+          "deadline_violations": 2,
+          "downtime": 521,
+          "failures": 55,
+          "false_alarms": 0,
+          "inspections": 530,
+          "output": 7200,
+          "planned": 81
+        },
+        {
+          "cost": 1826.55,
+          "deadline_violations": 2,
+          "downtime": 527,
+          "failures": 55,
+          "false_alarms": 0,
+          "inspections": 511,
+          "output": 7200,
+          "planned": 87
+        },
+        {
+          "cost": 1826.35,
+          "deadline_violations": 2,
+          "downtime": 527,
+          "failures": 55,
+          "false_alarms": 0,
+          "inspections": 507,
+          "output": 7200,
+          "planned": 87
+        },
+        {
+          "cost": 1816.8,
+          "deadline_violations": 2,
+          "downtime": 524,
+          "failures": 55,
+          "false_alarms": 0,
+          "inspections": 496,
+          "output": 7200,
+          "planned": 84
+        },
+        {
+          "cost": 1717.0,
+          "deadline_violations": 2,
+          "downtime": 499,
+          "failures": 55,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 59
+        },
+        {
+          "cost": 1799.15,
+          "deadline_violations": 2,
+          "downtime": 516,
+          "failures": 56,
+          "false_alarms": 0,
+          "inspections": 543,
+          "output": 7200,
+          "planned": 68
+        }
+      ],
+      "seed": 9
+    },
+    {
+      "scores": [
+        {
+          "cost": 3890.0,
+          "deadline_violations": 4,
+          "downtime": 1114,
+          "failures": 137,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 18
+        },
+        {
+          "cost": 3395.25,
+          "deadline_violations": 4,
+          "downtime": 971,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 525,
+          "output": 7200,
+          "planned": 59
+        },
+        {
+          "cost": 3418.4,
+          "deadline_violations": 4,
+          "downtime": 979,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 508,
+          "output": 7200,
+          "planned": 67
+        },
+        {
+          "cost": 3427.05,
+          "deadline_violations": 4,
+          "downtime": 982,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 501,
+          "output": 7200,
+          "planned": 70
+        },
+        {
+          "cost": 3430.15,
+          "deadline_violations": 4,
+          "downtime": 983,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 503,
+          "output": 7200,
+          "planned": 71
+        },
+        {
+          "cost": 3420.6,
+          "deadline_violations": 4,
+          "downtime": 980,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 492,
+          "output": 7200,
+          "planned": 68
+        },
+        {
+          "cost": 3327.0,
+          "deadline_violations": 4,
+          "downtime": 957,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 45
+        },
+        {
+          "cost": 3371.25,
+          "deadline_violations": 4,
+          "downtime": 963,
+          "failures": 114,
+          "false_alarms": 0,
+          "inspections": 525,
+          "output": 7200,
+          "planned": 51
+        }
+      ],
+      "seed": 10
+    },
+    {
+      "scores": [
+        {
+          "cost": 3214.0,
+          "deadline_violations": 3,
+          "downtime": 922,
+          "failures": 112,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 26
+        },
+        {
+          "cost": 2754.1,
+          "deadline_violations": 3,
+          "downtime": 788,
+          "failures": 91,
+          "false_alarms": 0,
+          "inspections": 522,
+          "output": 7200,
+          "planned": 60
+        },
+        {
+          "cost": 2737.55,
+          "deadline_violations": 3,
+          "downtime": 784,
+          "failures": 90,
+          "false_alarms": 0,
+          "inspections": 511,
+          "output": 7200,
+          "planned": 64
+        },
+        {
+          "cost": 2766.75,
+          "deadline_violations": 3,
+          "downtime": 794,
+          "failures": 90,
+          "false_alarms": 0,
+          "inspections": 495,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2782.1,
+          "deadline_violations": 3,
+          "downtime": 799,
+          "failures": 90,
+          "false_alarms": 0,
+          "inspections": 502,
+          "output": 7200,
+          "planned": 79
+        },
+        {
+          "cost": 2748.3,
+          "deadline_violations": 3,
+          "downtime": 788,
+          "failures": 90,
+          "false_alarms": 0,
+          "inspections": 486,
+          "output": 7200,
+          "planned": 68
+        },
+        {
+          "cost": 2670.0,
+          "deadline_violations": 3,
+          "downtime": 770,
+          "failures": 90,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 50
+        },
+        {
+          "cost": 2742.1,
+          "deadline_violations": 3,
+          "downtime": 784,
+          "failures": 91,
+          "false_alarms": 0,
+          "inspections": 522,
+          "output": 7200,
+          "planned": 56
+        }
+      ],
+      "seed": 11
+    },
+    {
+      "scores": [
+        {
+          "cost": 3037.0,
+          "deadline_violations": 3,
+          "downtime": 871,
+          "failures": 106,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 23
+        },
+        {
+          "cost": 2409.1,
+          "deadline_violations": 3,
+          "downtime": 690,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 542,
+          "output": 7200,
+          "planned": 66
+        },
+        {
+          "cost": 2420.1,
+          "deadline_violations": 3,
+          "downtime": 694,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 522,
+          "output": 7200,
+          "planned": 70
+        },
+        {
+          "cost": 2434.35,
+          "deadline_violations": 3,
+          "downtime": 699,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 507,
+          "output": 7200,
+          "planned": 75
+        },
+        {
+          "cost": 2443.45,
+          "deadline_violations": 3,
+          "downtime": 702,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 509,
+          "output": 7200,
+          "planned": 78
+        },
+        {
+          "cost": 2431.2,
+          "deadline_violations": 3,
+          "downtime": 698,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 504,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2343.0,
+          "deadline_violations": 3,
+          "downtime": 677,
+          "failures": 78,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 53
+        },
+        {
+          "cost": 2416.05,
+          "deadline_violations": 3,
+          "downtime": 691,
+          "failures": 79,
+          "false_alarms": 0,
+          "inspections": 541,
+          "output": 7200,
+          "planned": 59
+        }
+      ],
+      "seed": 12
+    },
+    {
+      "scores": [
+        {
+          "cost": 2707.0,
+          "deadline_violations": 3,
+          "downtime": 777,
+          "failures": 94,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 25
+        },
+        {
+          "cost": 1998.55,
+          "deadline_violations": 2,
+          "downtime": 573,
+          "failures": 63,
+          "false_alarms": 0,
+          "inspections": 551,
+          "output": 7200,
+          "planned": 69
+        },
+        {
+          "cost": 2005.8,
+          "deadline_violations": 2,
+          "downtime": 577,
+          "failures": 62,
+          "false_alarms": 0,
+          "inspections": 536,
+          "output": 7200,
+          "planned": 81
+        },
+        {
+          "cost": 2019.1,
+          "deadline_violations": 2,
+          "downtime": 582,
+          "failures": 62,
+          "false_alarms": 0,
+          "inspections": 502,
+          "output": 7200,
+          "planned": 86
+        },
+        {
+          "cost": 2022.4,
+          "deadline_violations": 2,
+          "downtime": 583,
+          "failures": 62,
+          "false_alarms": 0,
+          "inspections": 508,
+          "output": 7200,
+          "planned": 87
+        },
+        {
+          "cost": 2007.4,
+          "deadline_violations": 2,
+          "downtime": 578,
+          "failures": 62,
+          "false_alarms": 0,
+          "inspections": 508,
+          "output": 7200,
+          "planned": 82
+        },
+        {
+          "cost": 1910.0,
+          "deadline_violations": 2,
+          "downtime": 554,
+          "failures": 62,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 58
+        },
+        {
+          "cost": 1983.55,
+          "deadline_violations": 2,
+          "downtime": 568,
+          "failures": 63,
+          "false_alarms": 0,
+          "inspections": 551,
+          "output": 7200,
+          "planned": 64
+        }
+      ],
+      "seed": 13
+    },
+    {
+      "scores": [
+        {
+          "cost": 3037.0,
+          "deadline_violations": 4,
+          "downtime": 871,
+          "failures": 106,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 23
+        },
+        {
+          "cost": 2514.75,
+          "deadline_violations": 4,
+          "downtime": 720,
+          "failures": 82,
+          "false_alarms": 0,
+          "inspections": 535,
+          "output": 7200,
+          "planned": 64
+        },
+        {
+          "cost": 2482.4,
+          "deadline_violations": 3,
+          "downtime": 712,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 528,
+          "output": 7200,
+          "planned": 72
+        },
+        {
+          "cost": 2496.75,
+          "deadline_violations": 3,
+          "downtime": 717,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 515,
+          "output": 7200,
+          "planned": 77
+        },
+        {
+          "cost": 2505.55,
+          "deadline_violations": 4,
+          "downtime": 720,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 511,
+          "output": 7200,
+          "planned": 80
+        },
+        {
+          "cost": 2487.2,
+          "deadline_violations": 3,
+          "downtime": 714,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 504,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2387.0,
+          "deadline_violations": 3,
+          "downtime": 689,
+          "failures": 80,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 49
+        },
+        {
+          "cost": 2496.75,
+          "deadline_violations": 4,
+          "downtime": 714,
+          "failures": 82,
+          "false_alarms": 0,
+          "inspections": 535,
+          "output": 7200,
+          "planned": 58
+        }
+      ],
+      "seed": 14
+    },
+    {
+      "scores": [
+        {
+          "cost": 3619.0,
+          "deadline_violations": 4,
+          "downtime": 1037,
+          "failures": 127,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 21
+        },
+        {
+          "cost": 3024.1,
+          "deadline_violations": 4,
+          "downtime": 866,
+          "failures": 100,
+          "false_alarms": 0,
+          "inspections": 522,
+          "output": 7200,
+          "planned": 66
+        },
+        {
+          "cost": 3004.7,
+          "deadline_violations": 4,
+          "downtime": 861,
+          "failures": 99,
+          "false_alarms": 0,
+          "inspections": 514,
+          "output": 7200,
+          "planned": 69
+        },
+        {
+          "cost": 3018.6,
+          "deadline_violations": 4,
+          "downtime": 866,
+          "failures": 99,
+          "false_alarms": 0,
+          "inspections": 492,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 3027.7,
+          "deadline_violations": 4,
+          "downtime": 869,
+          "failures": 99,
+          "false_alarms": 0,
+          "inspections": 494,
+          "output": 7200,
+          "planned": 77
+        },
+        {
+          "cost": 3018.4,
+          "deadline_violations": 4,
+          "downtime": 866,
+          "failures": 99,
+          "false_alarms": 0,
+          "inspections": 488,
+          "output": 7200,
+          "planned": 74
+        },
+        {
+          "cost": 2931.0,
+          "deadline_violations": 3,
+          "downtime": 845,
+          "failures": 99,
+          "false_alarms": 0,
+          "inspections": 0,
+          "output": 7200,
+          "planned": 53
+        },
+        {
+          "cost": 3037.1,
+          "deadline_violations": 4,
+          "downtime": 869,
+          "failures": 101,
+          "false_alarms": 0,
+          "inspections": 522,
+          "output": 7200,
+          "planned": 61
+        }
+      ],
+      "seed": 15
+    }
+  ],
+  "tuned_threshold": 0.8,
+  "units": [
+    "rad/s",
+    "kPa",
+    "degC",
+    "m",
+    "V",
+    "mA"
+  ]
+}

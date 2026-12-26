@@ -34,7 +34,10 @@ impl Plant {
             ("stress".into(), stress),
         ]);
         if hour >= 12 {
-            inputs.insert("drift".into(), (demand - self.feedback) + 0.015 * phase.sin());
+            inputs.insert(
+                "drift".into(),
+                (demand - self.feedback) + 0.015 * phase.sin(),
+            );
         }
         inputs
     }

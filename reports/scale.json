@@ -1,0 +1,34 @@
+[
+  {
+    "assets": 16,
+    "checkpoint_bytes": 7178,
+    "events": 192,
+    "events_per_second": 150766.43530824274,
+    "p95_update_ns": 6724,
+    "rss_kib": 3196
+  },
+  {
+    "assets": 128,
+    "checkpoint_bytes": 55702,
+    "events": 1536,
+    "events_per_second": 163697.04664310752,
+    "p95_update_ns": 5973,
+    "rss_kib": 3292
+  },
+  {
+    "assets": 1024,
+    "checkpoint_bytes": 444590,
+    "events": 12288,
+    "events_per_second": 162569.10840845847,
+    "p95_update_ns": 5701,
+    "rss_kib": 4100
+  },
+  {
+    "assets": 4096,
+    "checkpoint_bytes": 1780910,
+    "events": 49152,
+    "events_per_second": 145717.59218529882,
+    "p95_update_ns": 6198,
+    "rss_kib": 6768
+  }
+]

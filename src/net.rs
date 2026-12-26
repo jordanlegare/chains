@@ -68,8 +68,15 @@ impl Chain {
     pub(crate) fn train(c: &Config, mut rows: Vec<Vec<f64>>, seed: u64) -> Result<Self> {
         let n = c.parameters.len();
         let count = rows.len() as f64;
-        ensure!(n >= 2 && rows.len() >= 2, "Need at least two inputs and two training rows");
-        ensure!(rows.iter().all(|r| r.len() == n + 1 && r.iter().all(|v| v.is_finite())), "Invalid training row");
+        ensure!(
+            n >= 2 && rows.len() >= 2,
+            "Need at least two inputs and two training rows"
+        );
+        ensure!(
+            rows.iter()
+                .all(|r| r.len() == n + 1 && r.iter().all(|v| v.is_finite())),
+            "Invalid training row"
+        );
         let mut mean = vec![];
         let mut scale = vec![];
         for j in 0..=n {
@@ -180,7 +187,11 @@ impl Chain {
             "Invalid model dimensions or scales"
         );
         let width = 3 + 4 * self.hidden;
-        ensure!(width.checked_mul(n - 1) == Some(self.weights.len()) && self.weights.iter().all(|v| v.is_finite()), "Incomplete or invalid model");
+        ensure!(
+            width.checked_mul(n - 1) == Some(self.weights.len())
+                && self.weights.iter().all(|v| v.is_finite()),
+            "Incomplete or invalid model"
+        );
         for (j, z) in x.iter_mut().enumerate() {
             *z = (*z - self.mean[j]) / self.scale[j];
         }

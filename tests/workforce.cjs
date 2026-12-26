@@ -29,3 +29,32 @@ assert.equal(condition.value, -10);
 assert.equal(laborImpact(row, {...scenario, operator:60}, 'fixed',8760).saved,5);
 assert.equal(laborImpact(row, {...scenario, repair:0.25}, 'fixed',8760).saved,0);
 assert.equal(laborImpact(row, defaults, 'fixed',8760).unassigned,0);
+
+// Verify both saved views against the same paired trial and README totals.
+function panel(mode) {
+  const html = fs.readFileSync('reports/' + mode + '-720.html', 'utf8');
+  const data = JSON.parse(html.split('const data=')[1].split(';const outlines=')[0]);
+  assert.equal(data.workforce, mode === 'workforce');
+  assert.equal(data.scenario.version, 2);
+  assert.equal(data.seed, '42');
+  assert.equal(data.hours, 720);
+  return data.countries.flatMap(country => country.rows);
+}
+const rows = panel('world');
+assert.deepEqual(rows, panel('workforce'));
+for (const [policy, online, labor] of [
+  ['fixed', 4313655, 376030],
+  ['condition', 4458291, 70882.75],
+  ['chains', 4454431, 79669],
+]) {
+  let hours = 0, staff = 0;
+  for (const cell of rows) {
+    const events = cell[policy + '_activity'];
+    const assets = Object.values(cell.controls).reduce((a, b) => a + b, 0);
+    assert.equal(cell[policy] + events.planned + events.repair, 720 * assets);
+    hours += cell[policy];
+    staff += laborImpact(cell, defaults, 'fixed', 720)[policy + 'Labor'];
+  }
+  assert.equal(hours, online);
+  assert.ok(Math.abs(staff - labor) < 1e-6);
+}

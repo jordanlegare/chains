@@ -8,7 +8,7 @@
 
 ## Run the world simulation
 
-**View the example first.** Download [chains-world.html](chains-world.html) using GitHub’s **Download raw file** button and open the saved file in a browser with JavaScript enabled. The GitHub file viewer shows the source. The interactive map, filters and CSV export run locally.
+**View the example first.** Download [world-720.html](reports/world-720.html) using GitHub’s **Download raw file** button and open the saved file in a browser with JavaScript enabled. The GitHub file viewer shows the source. The interactive map, filters and CSV export run locally.
 
 **Generate your own report.** Install Git and [Rust with Cargo](https://www.rust-lang.org/tools/install) (Rust 1.88 or newer). The first build may need internet access to download dependencies. The simulator includes the country data, control profiles and map. You can run it without Python, a training CSV, a model checkpoint or a network connection after building.
 
@@ -63,7 +63,40 @@ Use `fleet live` for multiple assets and changing parameter sets. Use `live` for
 
 See [the implementation and acceptance tracker](AGENTS.md). Rust applications can now call `industry::FleetKernel` for live-schema observations and in-memory checkpoint/replay, or `industry::NumericTraining` for filesystem-independent numeric training. Offline fleet experiments use configured logical budgets, not host memory pressure.
 
-The global experiment now calls the same fleet update engine as live operation, with an explicit scenario-specific growth profile and inspection cadence. Drift is a noisy tracking-error diagnostic, not a direct readout of latent wear. The committed HTML reports and the historical one-year figures below predate this change; regenerate and validate them before drawing conclusions about the new kernel.
+World scenario v2 runs the live fleet engine. The HTML embeds the seed, duration, sector definitions, inspection schedule, growth settings and stream scheme. Equipment selection and demand phases use separate ChaCha12 streams keyed by country and sector, with one demand stream per equipment index. All three policies see matched demand. Earlier root-level reports used a different scenario. The linked examples below use the new engine.
+
+### Run the experimental lab
+
+The [Rust example](examples/lab/main.rs) keeps the existing CLI, snapshots and checkpoints unchanged. It runs offline and never sends equipment commands.
+
+```sh
+cargo run --locked --release --example lab -- bench > my-benchmark.json
+cargo run --locked --release --example lab -- scale > my-scale.json
+cargo run --locked --release --example lab -- replay motor-history.csv > my-replay.json
+cargo run --locked --release --example lab -- audit service-outcomes.csv > my-audit.json
+```
+
+**Paired decisions.** The [benchmark](reports/bench.json) uses seeds 0–15. Each of six assets completes 1,200 batches per policy. One operating hour completes one batch, including the hour ending in failure. Repairs delay later batches. Each policy encounters the same batch-indexed demand, shocks, noise and missing readings. The six bounded first-order responses use rad/s, kPa, °C, m, V and mA. They share a relaxation equation with family-specific time constants and stress functions. Numerical convergence was checked against the analytical step response. Physical validation remains open.
+
+The fixed interval is 96 batches. Condition checks use available inspections every 12 operating hours since service and a 0.70 wear threshold. Chains uses the fleet estimate, EWMA and RLS estimate wear rate, and a scalar Kalman filter tracks wear. These estimators require measured confirmation of at least 0.50 for additional early service. Only the oracle sees current hidden wear. It requests service at 0.96 and has no inspection charge. Shared faults propagate through two three-asset dependency paths.
+
+The synthetic cost adds two units per planned stop, 20 per failure, one per offline hour and 0.05 per inspection. Early stops below 0.50 true wear count as false alarms. Downtime above 10% of operating time counts as a deadline violation per asset. A separate search over thresholds 0.60, 0.70, 0.80 and 0.90 on seeds 100–103 added 100 units per violation during selection and chose 0.80. Reported costs exclude that penalty.
+
+Chains averaged 604.65 fewer cost units than fixed and **5.82 more than condition checks**. The paired 95% Student t interval for Chains minus condition was −3.70 to +15.33. This comparison does not establish an advantage over condition checks. The JSON score arrays follow the order in `policies`. These results apply only to the synthetic batch assumptions.
+
+**One-step forecasts.** A separate two-step recurrent network uses previous demand, noisy response and service age to predict the next observed wear label. Each family uses 12,000 steps from seed 42 with a chronological 40/20/20/20 split for training, width selection, calibration and testing. Windows cannot cross splits. Missing inputs or labels exclude a window. Widths 1–4 use the same initialization seed and 30 epochs each. A candidate needs a validation mean absolute error improvement above 0.001 to replace the incumbent.
+
+All six selected models beat width one on this single holdout. The nominal 90% absolute-residual intervals covered **80.5% to 94.1%** of held-out labels. Four families missed 90%. The lab counts abstentions whenever the interval contains 0.70. Serial dependence and sparse inspection labels limit interpretation. The vector model remains experimental and separate from the policy trials.
+
+**Scale.** The [local measurements](reports/scale.json) cover 16, 128, 1,024 and 4,096 motors with 12 updates each. Throughput includes event construction. The p95 timer covers the kernel call. RSS is a Linux process sample before checkpoint serialization and may be unavailable elsewhere. Checkpoint size counts compact JSON bytes.
+
+### Read-only replay and release checks
+
+Supply a CSV with the exact header `asset,unix_seconds,unit,speed,wear`. Use increasing whole UTC hours per motor, nonnegative speed in `rpm` or `rad/s`, and optional wear in [0,1]. Replay converts speed to rpm, rejects malformed observations, counts missing hours and unlabeled rows, and emits an in-memory checkpoint as JSON. Keep this output private if the input contains site data.
+
+The audit accepts `asset,record_id,forecast_utc,outcome_utc,risk,failed`. Give each record a unique ID, UTC epoch seconds exactly 24 hours apart, a probability in [0,1] and `true` or `false` for failure during that window. Supply ordered, non-overlapping windows per asset, including non-failures. The audit reports Brier score and five equal-width calibration bins. Empty bins are null.
+
+**Real-world release remains blocked.** No independent service records were available. The audit cannot verify that forecasts were recorded before outcomes or that records cover every eligible period. It always returns `release: false`. Retain the existing schedule and human review. Independent plant validation and prospective risk calibration remain necessary.
 
 ## What the kernel can do today
 
@@ -120,7 +153,7 @@ For the separate pump benchmark, read `alarms` alongside `mean_speed`, `mean_coo
 
 ## Workforce impact simulator
 
-**Explore the example.** Download [the one-year workforce report](chains-workforce.html) with GitHub’s **Download raw file** button. Open the saved file in a browser with JavaScript enabled. The report runs offline. You can change staffing assumptions without installing Rust or rerunning the simulation.
+**Explore the example.** Download [the 720-hour workforce report](reports/workforce-720.html) with GitHub’s **Download raw file** button. Open the saved file in a browser with JavaScript enabled. The report runs offline. You can change staffing assumptions without installing Rust or rerunning the simulation.
 
 **Run a fresh simulation.** Follow the [setup instructions](#run-the-world-simulation) to install Rust and clone the repository. From the directory containing `Cargo.toml`, run the following on Linux or macOS.
 
@@ -140,21 +173,19 @@ Wait for `World 182/182 economies` and the terminal prompt to return, then open 
 
 The standalone `--workforce` mode defaults to 8,760 hours and seed 42. Newly generated `--world` reports also offer **Workforce view** for their own duration. Older reports lack activity counters and need a fresh simulation. Choose a new filename to preserve earlier results.
 
-### What the one-year run says
+### What the 720-hour run says
 
-The 6,269 synthetic controls gained **1,829,080 equipment-hours** against fixed scheduling. To estimate staffing demand, the [world simulation](src/fleet/compare/world.rs) separately records planned and repair downtime within the run, condition inspections on operating equipment and extra model requests. Equipment availability alone cannot establish how many staff hours change.
+For the linked seed 42 run, the workforce model converts simulated downtime, inspections and model requests into person-hours using the default staffing assumptions. Set the duration to 720 in the commands above to reproduce the example.
 
 | Assumed work, in person-hours | Fixed | Condition checks | Chains |
 |---|---:|---:|---:|
-| Planned service, one technician per offline hour | 309,062 | 723,890 | 729,530 |
-| Repair, two technicians per offline hour | 4,499,096 | 0 | 0 |
-| Inspections, five minutes each | 0 | 190,417.08 | 190,394.17 |
-| Model reviews, 15 minutes each | 0 | 0 | 7,548.75 |
-| **Total** | **4,808,158** | **914,307.08** | **927,472.92** |
+| Planned service, one technician per offline hour | 24,020 | 55,389 | 59,249 |
+| Repair, two technicians per offline hour | 352,010 | 0 | 0 |
+| Inspections, five minutes each | 0 | 15,493.75 | 15,445.75 |
+| Model reviews, 15 minutes each | 0 | 0 | 4,974.25 |
+| **Total** | **376,030** | **70,882.75** | **79,669** |
 
-With those illustrative assumptions, Chains requires 3,880,685.08 fewer person-hours than fixed service, equivalent to **1,865.71 full-time workloads** at 40 hours × 52 weeks. Compared with condition checks alone, Chains requires **13,165.83 more person-hours**, or 6.33 extra full-time workloads, and delivers 5,640 fewer equipment-hours. For this run the modeled gains come from condition checks. The extra model decisions increase workload.
-
-**Repair staffing drives the result.** The fixed policy includes 2,249,548 repair downtime hours. Keeping other assumptions fixed, the comparison breaks even at 16.49 technician-minutes per repair downtime hour. At 15 minutes (repair crew 0.25), Chains requires 26.93 additional full-time workloads versus fixed service. A repair crew of two assumes both people work through every outage. Validate time waiting for parts or access against actual hands-on time.
+Chains requires 296,361 fewer modeled person-hours than fixed scheduling and **8,786.25 more than condition checks**. The fixed policy accounts for 176,005 repair hours. Assuming two technicians throughout every outage drives much of the difference. Adjust crew coverage for waiting time before interpreting the staffing scenario.
 
 ### Run a staffing scenario
 
@@ -193,17 +224,17 @@ The [world runner](src/fleet/compare/world.rs) processes countries in small batc
 
 Each control starts with 16 shared channels and eight family-specific transforms. At zero-based hour 12 the kernel admits eight drift channels without discarding its learned state. Each complete model handles 32 inputs. They include demand, feedback, stress, tracking error, rates of change, service age and family-specific proxies. These are dimensionless engineered features, many correlated, not individual readings from physical devices. The report counts each input once per model. It separately counts label updates and final active neurons.
 
-The fixed baseline runs 96 hours between one-hour services. Failure at full wear instead takes eight repair hours. The condition-only policy also inspects every 24 simulation hours while running and services at 70% measured wear. Chains adds online predictions with a four-label scoring window, eight active neurons maximum and a learning rate of 0.35. After four labels, an early model request needs at least 50% measured wear since service, predicted wear of 70% or more and projected failure by the earlier of the next check and scheduled stop. Projection assumes the current estimate divided by running age continues as a constant wear rate. These experiment settings differ from the four-hour observations in the standard catalog comparison.
+The fixed baseline runs 96 hours between one-hour services. Failure at full wear instead takes eight repair hours. The condition-only policy also inspects every 24 simulation hours while running and services at 70% measured wear. Chains adds online predictions with a four-label scoring window, eight active neurons maximum and a learning rate of 0.35. After four labels, an early model request needs at least 50% measured wear since service and predicted wear of 70% or more. These experiment settings differ from the four-hour observations in the standard catalog comparison.
 
 **Recovered hours per 1,000 scheduled equipment-hours** equals 1,000 × (Chains work hours − baseline work hours) / (controls × duration). The denominator uses the sum of scheduled equipment-hours. It does not average national percentages. Positive and negative changes are both retained.
 
 | Default scenario, 720 hours and seed 42 | Work hours | Offline hours |
 |---|---:|---:|
-| Fixed schedule | 4,314,457 | 199,223 |
-| Condition checks | 4,458,347 | 55,333 |
-| Chains with learned reviews | 4,458,102 | 55,578 |
+| Fixed schedule | 4,313,655 | 200,025 |
+| Condition checks | 4,458,291 | 55,389 |
+| Chains with learned reviews | 4,454,431 | 59,249 |
 
-The sample has 4,513,680 scheduled equipment-hours, 200,608 admitted inputs and 185,898 learning updates. Chains recovers 143,645 hours over fixed scheduling (31.82 per 1,000) and loses 245 hours compared with condition checks alone. This example shows why the model needs its own baseline. No field performance is implied.
+The sample has 4,513,680 scheduled equipment-hours, 200,608 admitted inputs and 185,349 learning updates. Chains recovers 140,776 hours over fixed scheduling (31.19 per 1,000) and loses 3,860 hours compared with condition checks alone. This example shows why the model needs its own baseline. No field performance is implied.
 
 ### Data provenance and refresh
 
@@ -699,5 +730,7 @@ The test suite exercises catalog coverage, industry totals, downtime accounting,
 ```sh
 cargo fmt --check
 cargo clippy --locked --release --all-targets -- -D warnings
-cargo test --locked --release
+cargo test --locked
+cargo test --locked --example lab
+node tests/workforce.cjs
 ```

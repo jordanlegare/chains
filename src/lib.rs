@@ -1,14 +1,14 @@
 //! Chains industrial intelligence kernel and command-line adapters.
-pub mod snapshot;
 mod adaptive;
 mod checkpoint;
 mod fleet;
 mod live;
 mod maintenance;
 mod net;
+pub mod snapshot;
 use anyhow::{ensure, Context, Result};
-pub use net::Chain;
 pub use fleet::FleetKernel;
+pub use net::Chain;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
@@ -290,7 +290,6 @@ mod tests {
     }
 }
 
-    
 /// Train a numeric chain independently of the CLI and filesystem.
 #[derive(Clone, Debug)]
 pub struct NumericTraining {
@@ -307,17 +306,25 @@ impl NumericTraining {
         let mut names = HashSet::new();
         ensure!(
             self.parameters.len() >= 2
-                && self.parameters.iter().chain([&self.target])
+                && self
+                    .parameters
+                    .iter()
+                    .chain([&self.target])
                     .all(|k| !k.trim().is_empty() && names.insert(k)),
             "Provide at least two unique input names and a distinct target"
         );
         ensure!(
-            self.epochs > 0 && (1..=4096).contains(&self.hidden)
-                && self.learning_rate.is_finite() && self.learning_rate > 0.,
+            self.epochs > 0
+                && (1..=4096).contains(&self.hidden)
+                && self.learning_rate.is_finite()
+                && self.learning_rate > 0.,
             "Invalid training settings"
         );
-        ensure!(rows.iter().all(|r| r.len() == self.parameters.len() + 1
-            && r.iter().all(|v| v.is_finite())), "Invalid training row");
+        ensure!(
+            rows.iter()
+                .all(|r| r.len() == self.parameters.len() + 1 && r.iter().all(|v| v.is_finite())),
+            "Invalid training row"
+        );
         let config = Config {
             parameters: self.parameters.clone(),
             target: self.target.clone(),

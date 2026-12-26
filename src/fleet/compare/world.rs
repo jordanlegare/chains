@@ -6,6 +6,10 @@ use rayon::prelude::*;
 const SECTORS: &[u8] = include_bytes!("../../../data/sectors.csv");
 const ACTIVITY: &[u8] = include_bytes!("../../../data/activity.csv");
 const PERIOD: u64 = 24;
+const WINDOW: usize = 4;
+const CAPACITY: usize = 8;
+const RATE: f64 = 0.35;
+const GROW_RMSE: f64 = 0.04;
 const BASE: usize = 24;
 const WIDTH: usize = 32;
 
@@ -269,24 +273,30 @@ fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) -> Result<()> {
     let mut config = Config {
         observe_every: PERIOD,
         growth: Growth {
-            window: 4,
-            capacity: 8,
-            rate: 0.35,
-            grow_rmse: 0.04,
+            window: WINDOW,
+            capacity: CAPACITY,
+            rate: RATE,
+            grow_rmse: GROW_RMSE,
             ..Growth::default()
         },
         ..Config::default()
     };
     let id = "trial";
-    config.assets.insert(id.into(), Plan {
-        control: c.control.clone(),
-        tasks: Map::from([(c.inspection.clone(), Task {
-            limit: None,
-            interval: INTERVAL,
-            first_due: Some(INTERVAL - 1),
-            threshold: Some(THRESHOLD),
-        })]),
-    });
+    config.assets.insert(
+        id.into(),
+        Plan {
+            control: c.control.clone(),
+            tasks: Map::from([(
+                c.inspection.clone(),
+                Task {
+                    limit: None,
+                    interval: INTERVAL,
+                    first_due: Some(INTERVAL - 1),
+                    threshold: Some(THRESHOLD),
+                },
+            )]),
+        },
+    );
     let mut fleet = Fleet::new(config, Map::from([(c.control.clone(), c.clone())]), None)?;
     let names: Vec<_> = (0..WIDTH).map(|i| format!("feature_{i:02}")).collect();
     let mut measured = 0.;
@@ -303,24 +313,38 @@ fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) -> Result<()> {
             if chains.offline == 0 {
                 measured = 0.;
                 history = History::default();
-                fleet.update(Event {
-                    asset: id.into(), hour: h,
-                    completed: vec![c.inspection.clone()],
-                    ..Event::default()
-                }, None)?;
+                fleet.update(
+                    Event {
+                        asset: id.into(),
+                        hour: h,
+                        completed: vec![c.inspection.clone()],
+                        ..Event::default()
+                    },
+                    None,
+                )?;
             }
             continue;
         };
         let width = if h >= 12 { WIDTH } else { BASE };
         let values = history.features(&raw, c, chains.running);
         let wear = inspect.then_some(chains.plant.wear);
-        if let Some(w) = wear { measured = w; }
-        let update = fleet.update(Event {
-            asset: id.into(), hour: h,
-            inputs: names[..width].iter().cloned().zip(values[..width].iter().copied()).collect(),
-            wear,
-            ..Event::default()
-        }, None)?;
+        if let Some(w) = wear {
+            measured = w;
+        }
+        let update = fleet.update(
+            Event {
+                asset: id.into(),
+                hour: h,
+                inputs: names[..width]
+                    .iter()
+                    .cloned()
+                    .zip(values[..width].iter().copied())
+                    .collect(),
+                wear,
+                ..Event::default()
+            },
+            None,
+        )?;
         // Same advisory decision and measured confirmation rule as fleet compare.
         let review = !update.review.is_empty() && measured >= CONFIRMATION;
         if review && update.due.is_empty() && chains.running < INTERVAL && chains.plant.wear < 1. {
@@ -344,6 +368,26 @@ fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) -> Result<()> {
     Ok(())
 }
 
+// Length-delimited stream keys keep sampling independent of iteration order.
+fn stream(
+    seed: u64,
+    iso: &str,
+    sector: &str,
+    purpose: &str,
+    index: u64,
+) -> rand_chacha::ChaCha12Rng {
+    let mut key = seed;
+    for field in [iso, sector, purpose] {
+        key = key.wrapping_mul(257).wrapping_add(field.len() as u64);
+        for b in field.bytes() {
+            key = key.wrapping_mul(257).wrapping_add(b as u64);
+        }
+    }
+    let mut rng = rand_chacha::ChaCha12Rng::seed_from_u64(key);
+    rng.set_stream(index);
+    rng
+}
+
 fn simulate(
     row: &csv::StringRecord,
     sectors: &[Sector],
@@ -352,10 +396,6 @@ fn simulate(
     seed: u64,
 ) -> Result<Country> {
     let iso = &row[0];
-    let mut rng = StdRng::seed_from_u64(
-        iso.bytes()
-            .fold(seed, |s, b| s.wrapping_mul(257).wrapping_add(b as u64)),
-    );
     let mut rows = vec![];
     for (sector, group) in sectors.iter().enumerate() {
         let employment = row[sector + 3].parse::<u64>()?;
@@ -368,10 +408,12 @@ fn simulate(
             ..Cell::default()
         };
         let types: Vec<_> = group.controls.split_whitespace().collect();
-        let offset = rng.gen_range(0..types.len());
+        let offset =
+            stream(seed, iso, &group.code, "type", 0).gen_range(0..types.len() as u64) as usize;
         for i in 0..=employment / 1_000_000 {
             let c = &controls[types[(offset + i as usize) % types.len()]];
-            trial(c, hours, rng.gen_range(0..10000), &mut cell)?;
+            let phase = stream(seed, iso, &group.code, "phase", i).gen_range(0..10000u64);
+            trial(c, hours, phase as usize, &mut cell)?;
         }
         rows.push(cell);
     }
@@ -438,6 +480,10 @@ pub(crate) fn run(hours: u64, seed: u64, workforce: bool, mut out: impl Write) -
         eprintln!("World {}/{} economies | {count} sampled controls | {parameters} parameters | {gain:+} simulated equipment-hours",countries.len(),panel.len());
     }
     let payload = json!({
+        "scenario":{"version":2,"rng":"ChaCha12","keys":["iso","sector","type/phase","index"],
+            "inspection_hours":PERIOD,"interval_hours":INTERVAL,"threshold":THRESHOLD,
+            "confirmation":CONFIRMATION,"repair_hours":REPAIR,"planned_hours":PLANNED,
+            "growth":{"window":WINDOW,"capacity":CAPACITY,"rate":RATE,"grow_rmse":GROW_RMSE}},
         "hours":hours, "seed":seed.to_string(), "workforce":workforce, "countries":countries,
         "sectors":sectors, "controls":controls, "families":FAMILIES,
         "channels":[
@@ -466,6 +512,15 @@ pub(crate) fn run(hours: u64, seed: u64, workforce: bool, mut out: impl Write) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn streams_replay_without_consuming_neighbor_draws() {
+        let draw = |purpose, index| stream(42, "CAN", "A", purpose, index).gen::<u64>();
+        let phase = draw("phase", 7);
+        assert_ne!(phase, draw("type", 7));
+        assert_ne!(phase, draw("phase", 8));
+        assert_eq!(phase, draw("phase", 7));
+    }
 
     #[test]
     fn labor_counts_only_observed_events_and_clipped_downtime() {

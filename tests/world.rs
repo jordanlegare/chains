@@ -21,6 +21,8 @@ fn worldwide_html_covers_the_panel_and_extends_each_model() {
         .0;
     let root: Value = serde_json::from_str(data).unwrap();
     assert_eq!(root["hours"], 13);
+    assert_eq!(root["scenario"]["version"], 2);
+    assert_eq!(root["scenario"]["inspection_hours"], 24);
     assert_eq!(root["sectors"].as_array().unwrap().len(), 19);
     let mut ids = BTreeSet::new();
     let mut total = 0;

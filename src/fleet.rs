@@ -578,7 +578,6 @@ fn stream(mut f: Fleet, mut input: impl BufRead, tx: Replies<Change>) -> Result<
     Ok(())
 }
 
-
 // The same engine is used by the CLI, applications, and offline replay.
 // None for available_bytes means a deterministic logical budget only.
 pub struct FleetKernel {
@@ -591,13 +590,18 @@ impl FleetKernel {
         let config: Config = serde_yaml::from_str(profile)?;
         let mut controls = catalog()?;
         add_custom_controls(&config, &mut controls)?;
-        Ok(Self { inner: Fleet::new(config, controls, None)? })
+        Ok(Self {
+            inner: Fleet::new(config, controls, None)?,
+        })
     }
 
     /// Process one observation using the live fleet event schema.
     /// The output is advisory; callers own any equipment actuation.
     pub fn update(&mut self, event: Value, available_bytes: Option<u64>) -> Result<Value> {
-        Ok(self.inner.update(serde_json::from_value(event)?, available_bytes)?.output())
+        Ok(self
+            .inner
+            .update(serde_json::from_value(event)?, available_bytes)?
+            .output())
     }
 
     /// Capture the versioned live checkpoint representation, without filesystem IO.
@@ -615,10 +619,17 @@ impl FleetKernel {
                 && checkpoint["profile"] == json!({"fleet_v1": &config}),
             "Checkpoint version or equipment profile mismatch"
         );
-        let state = serde_json::from_value(checkpoint.get("state").context("Missing checkpoint state")?.clone())?;
+        let state = serde_json::from_value(
+            checkpoint
+                .get("state")
+                .context("Missing checkpoint state")?
+                .clone(),
+        )?;
         let mut controls = catalog()?;
         add_custom_controls(&config, &mut controls)?;
-        Ok(Self { inner: Fleet::new(config, controls, Some(state))? })
+        Ok(Self {
+            inner: Fleet::new(config, controls, Some(state))?,
+        })
     }
 }
 
