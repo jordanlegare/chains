@@ -578,20 +578,51 @@ fn stream(mut f: Fleet, mut input: impl BufRead, tx: Replies<Change>) -> Result<
     Ok(())
 }
 
-pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
-    let usage="Usage: industry fleet catalog | simulate PROFILE HOURS [--all] | live|inventory|status PROFILE --state FILE";
-    let mode = args.next().context(usage)?;
-    let mut controls = catalog()?;
-    let mut out = io::stdout().lock();
-    if mode == "catalog" {
-        ensure!(args.next().is_none(), "{usage}");
-        for c in controls.values() {
-            writeln!(out, "{}", serde_json::to_string(c)?)?;
-        }
-        return Ok(());
+
+// The same engine is used by the CLI, applications, and offline replay.
+// None for available_bytes means a deterministic logical budget only.
+pub struct FleetKernel {
+    inner: Fleet,
+}
+
+impl FleetKernel {
+    /// Construct a fleet from the same YAML profile accepted by the CLI.
+    pub fn from_yaml(profile: &str) -> Result<Self> {
+        let config: Config = serde_yaml::from_str(profile)?;
+        let mut controls = catalog()?;
+        add_custom_controls(&config, &mut controls)?;
+        Ok(Self { inner: Fleet::new(config, controls, None)? })
     }
-    let file = args.next().context(usage)?;
-    let config: Config = serde_yaml::from_reader(fs::File::open(file)?)?;
+
+    /// Process one observation using the live fleet event schema.
+    /// The output is advisory; callers own any equipment actuation.
+    pub fn update(&mut self, event: Value, available_bytes: Option<u64>) -> Result<Value> {
+        Ok(self.inner.update(serde_json::from_value(event)?, available_bytes)?.output())
+    }
+
+    /// Capture the versioned live checkpoint representation, without filesystem IO.
+    pub fn checkpoint(&self) -> Result<Value> {
+        Ok(serde_json::to_value(serde_json::json!({
+            "version": 1, "profile": {"fleet_v1": &self.inner.c}, "state": &self.inner.assets
+        }))?)
+    }
+
+    /// Restore only a checkpoint matching the supplied profile and schema.
+    pub fn from_checkpoint(profile: &str, checkpoint: Value) -> Result<Self> {
+        let config: Config = serde_yaml::from_str(profile)?;
+        ensure!(
+            checkpoint["version"] == json!(1)
+                && checkpoint["profile"] == json!({"fleet_v1": &config}),
+            "Checkpoint version or equipment profile mismatch"
+        );
+        let state = serde_json::from_value(checkpoint.get("state").context("Missing checkpoint state")?.clone())?;
+        let mut controls = catalog()?;
+        add_custom_controls(&config, &mut controls)?;
+        Ok(Self { inner: Fleet::new(config, controls, Some(state))? })
+    }
+}
+
+fn add_custom_controls(config: &Config, controls: &mut Map<Control>) -> Result<()> {
     for item in &config.controls {
         ensure!(
             [
@@ -609,6 +640,24 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
             "Invalid or duplicate custom control"
         );
     }
+    Ok(())
+}
+
+pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
+    let usage="Usage: industry fleet catalog | simulate PROFILE HOURS [--all] | live|inventory|status PROFILE --state FILE";
+    let mode = args.next().context(usage)?;
+    let mut controls = catalog()?;
+    let mut out = io::stdout().lock();
+    if mode == "catalog" {
+        ensure!(args.next().is_none(), "{usage}");
+        for c in controls.values() {
+            writeln!(out, "{}", serde_json::to_string(c)?)?;
+        }
+        return Ok(());
+    }
+    let file = args.next().context(usage)?;
+    let config: Config = serde_yaml::from_reader(fs::File::open(file)?)?;
+    add_custom_controls(&config, &mut controls)?;
     if mode == "simulate" {
         let hours = args.next().context(usage)?.parse::<u64>()?;
         let flag = args.next();

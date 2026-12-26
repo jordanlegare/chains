@@ -6,7 +6,7 @@ use crate::{
     Config,
 };
 use anyhow::{ensure, Context, Result};
-use industry::snapshot;
+use crate::snapshot;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{

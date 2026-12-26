@@ -65,10 +65,11 @@ fn backward(w: &[f64], width: usize, x: &[f64], s: &[f64], mut delta: f64, g: &m
 }
 
 impl Chain {
-    pub fn train(c: &Config, mut rows: Vec<Vec<f64>>, seed: u64) -> Result<Self> {
+    pub(crate) fn train(c: &Config, mut rows: Vec<Vec<f64>>, seed: u64) -> Result<Self> {
         let n = c.parameters.len();
         let count = rows.len() as f64;
-        ensure!(rows.len() >= 2, "Need at least two training rows");
+        ensure!(n >= 2 && rows.len() >= 2, "Need at least two inputs and two training rows");
+        ensure!(rows.iter().all(|r| r.len() == n + 1 && r.iter().all(|v| v.is_finite())), "Invalid training row");
         let mut mean = vec![];
         let mut scale = vec![];
         for j in 0..=n {
@@ -153,7 +154,7 @@ impl Chain {
         })
     }
 
-    pub fn predict(&self, c: &Config, x: Vec<f64>) -> Result<(f64, Vec<f64>)> {
+    pub(crate) fn predict(&self, c: &Config, x: Vec<f64>) -> Result<(f64, Vec<f64>)> {
         self.predict_schema(&c.parameters, &c.target, x)
     }
     pub fn predict_schema(
@@ -169,14 +170,17 @@ impl Chain {
         );
         ensure!(
             (1..=4096).contains(&self.hidden)
+                && n >= 2
                 && x.len() == n
+                && x.iter().all(|v| v.is_finite())
+                && self.mean.iter().all(|v| v.is_finite())
                 && self.mean.len() == n + 1
                 && self.scale.len() == n + 1
-                && self.scale.iter().all(|s| *s > 0.),
+                && self.scale.iter().all(|s| s.is_finite() && *s > 0.),
             "Invalid model dimensions or scales"
         );
         let width = 3 + 4 * self.hidden;
-        ensure!(self.weights.len() == width * (n - 1), "Incomplete model");
+        ensure!(width.checked_mul(n - 1) == Some(self.weights.len()) && self.weights.iter().all(|v| v.is_finite()), "Incomplete or invalid model");
         for (j, z) in x.iter_mut().enumerate() {
             *z = (*z - self.mean[j]) / self.scale[j];
         }

@@ -199,7 +199,7 @@ pub(crate) fn run(hours: u64, seed: u64, out: &mut impl Write) -> Result<Report>
     let mut totals = Summary::default();
     let mut industries: Map<Summary> = Map::new();
     for hour in 0..hours {
-        let free = available();
+        let free = None; // no host-memory input to deterministic simulation
         for (id, pair) in &mut pairs {
             pair.tick(id, hour, &mut fleet, free)?;
         }

@@ -59,6 +59,12 @@ industry restore SNAPSHOT [CONFIG]
 
 Use `fleet live` for multiple assets and changing parameter sets. Use `live` for a single fixed schema with a scalar target in your own units. Use `simulate --stream` for the specific seven-value pump contract. Stream one complete JSON value per line on standard input. Read responses in order from standard output and keep diagnostics on standard error. End input to finish pending output. A process returning a nonzero exit code failed. Fleet streams can also report individual rejected events as JSON while remaining open.
 
+## Chains 2.0 development
+
+See [the implementation and acceptance tracker](AGENTS.md). Rust applications can now call `industry::FleetKernel` for live-schema observations and in-memory checkpoint/replay, or `industry::NumericTraining` for filesystem-independent numeric training. Offline fleet experiments use configured logical budgets, not host memory pressure.
+
+The global experiment now calls the same fleet update engine as live operation, with an explicit scenario-specific growth profile and inspection cadence. Drift is a noisy tracking-error diagnostic, not a direct readout of latent wear. The committed HTML reports and the historical one-year figures below predate this change; regenerate and validate them before drawing conclusions about the new kernel.
+
 ## What the kernel can do today
 
 | Your starting point | Command | What you get |
@@ -183,7 +189,7 @@ The input is [ILOSTAT modeled employment](https://ilostat.ilo.org/data/bulk/) by
 
 ### Kernel handling and common denominator
 
-The [world runner](src/fleet/compare/world.rs) processes countries in small batches on two workers. Each control gets an independent adaptive layer, a matched demand phase across policies and a distinct history. Only summary data survives the trial. Memory for model history stays bounded as the duration grows. World mode uses its own fixed limits and does not reuse production checkpoints or fleet YAML limits.
+The [world runner](src/fleet/compare/world.rs) processes countries in small batches on two workers. Each control gets an independent instance of the live fleet engine, a matched demand phase across policies and a distinct history. Only summary data survives the trial. Memory for model history stays bounded as the duration grows. World mode uses its own fixed limits and does not reuse production checkpoints or fleet YAML limits.
 
 Each control starts with 16 shared channels and eight family-specific transforms. At zero-based hour 12 the kernel admits eight drift channels without discarding its learned state. Each complete model handles 32 inputs. They include demand, feedback, stress, tracking error, rates of change, service age and family-specific proxies. These are dimensionless engineered features, many correlated, not individual readings from physical devices. The report counts each input once per model. It separately counts label updates and final active neurons.
 

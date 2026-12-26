@@ -34,7 +34,7 @@ impl Plant {
             ("stress".into(), stress),
         ]);
         if hour >= 12 {
-            inputs.insert("drift".into(), self.wear + 0.015 * phase.sin());
+            inputs.insert("drift".into(), (demand - self.feedback) + 0.015 * phase.sin());
         }
         inputs
     }
@@ -79,7 +79,7 @@ pub(super) fn run(
         .map(|id| (id.clone(), Plant::default()))
         .collect();
     for hour in 0..hours {
-        let free = available();
+        let free = None; // offline runs depend only on the configured logical budget
         for (i, (id, plant)) in plants.iter_mut().enumerate() {
             let c = &fleet.controls[&fleet.assets[id].control];
             let inputs = plant.step(hour, i, c);
