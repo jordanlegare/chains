@@ -261,20 +261,34 @@ impl History {
     }
 }
 
-fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) {
+fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) -> Result<()> {
     let mut fixed = Machine::default();
     let mut condition = Machine::default();
     let mut chains = Machine::default();
     let mut history = History::default();
-    let mut learner = Layer::new(BASE);
-    let growth = Growth {
-        window: 4,
-        capacity: 8,
-        rate: 0.35,
-        grow_rmse: 0.04,
-        ..Growth::default()
+    let mut config = Config {
+        observe_every: PERIOD,
+        growth: Growth {
+            window: 4,
+            capacity: 8,
+            rate: 0.35,
+            grow_rmse: 0.04,
+            ..Growth::default()
+        },
+        ..Config::default()
     };
-    let mut width = BASE;
+    let id = "trial";
+    config.assets.insert(id.into(), Plan {
+        control: c.control.clone(),
+        tasks: Map::from([(c.inspection.clone(), Task {
+            limit: None,
+            interval: INTERVAL,
+            first_due: Some(INTERVAL - 1),
+            threshold: Some(THRESHOLD),
+        })]),
+    });
+    let mut fleet = Fleet::new(config, Map::from([(c.control.clone(), c.clone())]), None)?;
+    let names: Vec<_> = (0..WIDTH).map(|i| format!("feature_{i:02}")).collect();
     let mut measured = 0.;
     for h in 0..hours {
         if fixed.step(h, phase, c).is_some() {
@@ -286,37 +300,38 @@ fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) {
             condition.schedule(inspect && condition.plant.wear >= THRESHOLD);
         }
         let Some(raw) = chains.step(h, phase, c) else {
-            measured = 0.;
-            history = History::default();
+            if chains.offline == 0 {
+                measured = 0.;
+                history = History::default();
+                fleet.update(Event {
+                    asset: id.into(), hour: h,
+                    completed: vec![c.inspection.clone()],
+                    ..Event::default()
+                }, None)?;
+            }
             continue;
         };
-        if h >= 12 && width == BASE {
-            width = WIDTH;
-            learner.extend_inputs(width);
-        }
+        let width = if h >= 12 { WIDTH } else { BASE };
         let values = history.features(&raw, c, chains.running);
-        let x = &values[..width];
-        let prediction = learner.predict(x);
-        let early = if inspect {
-            measured = chains.plant.wear;
-            learner.learn(x, measured - prediction, &growth);
-            measured >= THRESHOLD
-        } else {
-            learner.samples >= growth.window as u64
-                && measured >= CONFIRMATION
-                && prediction >= THRESHOLD
-                // Only intervene if projected wear could reach failure before
-                // the next observation or scheduled service, whichever is first.
-                && prediction * (chains.running+PERIOD-h%PERIOD).min(INTERVAL) as f64
-                    >= chains.running as f64
-        };
-        if early && !inspect && chains.running < INTERVAL && chains.plant.wear < 1. {
+        let wear = inspect.then_some(chains.plant.wear);
+        if let Some(w) = wear { measured = w; }
+        let update = fleet.update(Event {
+            asset: id.into(), hour: h,
+            inputs: names[..width].iter().cloned().zip(values[..width].iter().copied()).collect(),
+            wear,
+            ..Event::default()
+        }, None)?;
+        // Same advisory decision and measured confirmation rule as fleet compare.
+        let review = !update.review.is_empty() && measured >= CONFIRMATION;
+        if review && update.due.is_empty() && chains.running < INTERVAL && chains.plant.wear < 1. {
             cell.requests += 1;
         }
-        chains.schedule(early);
+        chains.schedule(!update.due.is_empty() || review);
     }
+    let asset = &fleet.assets[id];
+    let learner = &asset.layer;
     *cell.controls.entry(c.control.clone()).or_default() += 1;
-    cell.parameters += width as u64;
+    cell.parameters += asset.signals.len() as u64;
     cell.fixed_activity.add_machine(&fixed);
     cell.condition_activity.add_machine(&condition);
     cell.chains_activity.add_machine(&chains);
@@ -326,6 +341,7 @@ fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) {
     cell.fixed += fixed.hours.work_hours;
     cell.condition += condition.hours.work_hours;
     cell.chains += chains.hours.work_hours;
+    Ok(())
 }
 
 fn simulate(
@@ -355,7 +371,7 @@ fn simulate(
         let offset = rng.gen_range(0..types.len());
         for i in 0..=employment / 1_000_000 {
             let c = &controls[types[(offset + i as usize) % types.len()]];
-            trial(c, hours, rng.gen_range(0..10000), &mut cell);
+            trial(c, hours, rng.gen_range(0..10000), &mut cell)?;
         }
         rows.push(cell);
     }
@@ -456,7 +472,7 @@ mod tests {
         let controls = catalog().unwrap();
         let mut cell = Cell::default();
         for c in controls.values() {
-            trial(c, 720, 42, &mut cell);
+            trial(c, 720, 42, &mut cell).unwrap();
         }
         let total = controls.len() as u64 * 720;
         for (online, a) in [
