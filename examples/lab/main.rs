@@ -284,6 +284,14 @@ fn main() -> Result<()> {
         [mode, path] if mode == "forecast" => study::forecast(path)?,
         [mode, path] if mode == "equipment" => equipment::evaluate(path)?,
         [mode] if mode == "adapt" => return study::next::run(false, false),
+        [mode]
+            if matches!(
+                mode.as_str(),
+                "unified" | "develop" | "confirm" | "joint" | "integrated"
+            ) =>
+        {
+            return study::next::unified(mode)
+        }
         [mode] if mode == "followup" => return study::next::run(true, false),
         [mode] if mode == "holdout" => return study::next::run(true, true),
         [mode] if mode == "freeze" => study::freeze()?,
@@ -295,7 +303,7 @@ fn main() -> Result<()> {
         [mode, path] if mode == "replay" => replay::read(std::fs::File::open(path)?)?,
         [mode, path] if mode == "audit" => replay::audit(std::fs::File::open(path)?)?,
         _ => {
-            anyhow::bail!("expected equipment CSV | holdout | followup | adapt | exposure | challenge | bench | scale | sustained | freeze | study MODEL | replicate MODEL | forecast MODEL | compressor JSONL | replay CSV | audit CSV")
+            anyhow::bail!("expected integrated | joint | unified | confirm | develop | equipment CSV | holdout | followup | adapt | exposure | challenge | bench | scale | sustained | freeze | study MODEL | replicate MODEL | forecast MODEL | compressor JSONL | replay CSV | audit CSV")
         }
     };
     println!("{}", serde_json::to_string_pretty(&result)?);

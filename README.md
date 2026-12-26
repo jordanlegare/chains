@@ -144,6 +144,16 @@ python3 scripts/study_report.py
 
 For independent historical replay, download the original [UCI MetroPT-3 archive](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset). The [replay script](scripts/metro_replay.py) verifies its checksum. Run `python3 scripts/metro_replay.py target/metro.zip > target/metro.json`. The [historical report](reports/cycle/metro.json) includes prior input timestamps, reconstructed forecast times, incomplete days, reported maintenance dates, calibration and warning lead. The duty-based baseline alarmed on 48 of 50 scored later days. One reported failure onset was eligible. No field efficacy follows from that replay.
 
+### One frozen maintenance policy
+
+The [integrated policy](reports/unified/README.md) uses the same estimator, adaptation rules and service limits across [23 synthetic scenarios](reports/unified/integrated.md). On 2,048 fresh nominal pairs it cut mean cost by 0.408 units against independently tuned exposure (95% interval 0.178 to 0.639 lower), with 25 fewer failures, six fewer missed deadlines and unchanged false alarms. It also passed against tuned rate and both condition baselines.
+
+The same policy recovered in all 768 histories for each of four changing wear regimes and beat both exposure and rate on fatigue, transient, creep and fouling. Across the full panel it passed both comparisons on 11 of 23 workloads.
+
+**Uncertainty still has a cost.** Against the same candidate with suppression off, deferring requests under uncertainty reduced cost and missed deadlines but added 23 failures. The matched neural switch also missed. No live defaults changed.
+
+Run `cargo run --release --locked --example lab -- integrated > target/integrated.csv` after building the lab. See the [reproduction guide](reports/unified/README.md#reproduce) and [independent cell, pump and drive tests](reports/unified/measurements.md). The latter include 1,234 eligible disk failures. They cannot establish maintenance savings in service.
+
 ### Adaptation, field evidence and fleet scale (M22–M32)
 
 The [results and reproduction guide](reports/next/README.md) includes the [evaluation protocol](reports/next/protocol.md), seed-level trials and memory traces. On 512 synthetic paired seeds the new neural correction beat exposure at a shared 0.97 threshold. It had three more failures than independently tuned exposure. A separate adaptive policy beat tuned rate and exposure on both unseen creep and fouling workloads, but missed gradual recovery. The interval rule increased cost and deadline misses. All live defaults remain unchanged.
@@ -157,7 +167,13 @@ cargo build --locked --release --example fleet_load
 TMPDIR="$PWD/target" target/release/examples/fleet_load soak > target/soak.jsonl
 ```
 
-After a successful exit and 32 verified restarts, the final line must contain `"m23_pass":true`. Only then run the [experimental scale stages](reports/next/README.md#m23-and-m32-handoff). No fleet above 100,000 assets has been verified here.
+After a successful exit and 32 verified restarts, the final line must contain `"m23_pass":true`. Only then run the [experimental scale stages](reports/next/README.md#m23-and-m32-handoff) from the repository root.
+
+```sh
+sh scripts/m32.sh
+```
+
+The command validates `target/soak.jsonl` and attempts 200,000, 500,000 and 1,000,000 assets in separate 100,000-asset shards. It writes `target/stages.jsonl` on success and refuses to overwrite existing results. For other paths use `sh scripts/m32.sh SOAK_LOG OUTPUT_LOG`. No stage above 100,000 assets has been verified here.
 
 ### Other lab measurements
 
@@ -817,5 +833,6 @@ cargo fmt --check
 cargo clippy --locked --release --all-targets -- -D warnings
 cargo test --locked
 cargo test --locked --example lab --example fleet_load
+python3 tests/research.py
 node tests/workforce.cjs
 ```

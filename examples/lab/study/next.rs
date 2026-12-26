@@ -64,12 +64,15 @@ fn fit(f: &Frozen) -> Vec<Chain> {
     }
     samples.iter().map(|data| Chain::residual(data)).collect()
 }
+mod unified;
+use unified::{Adaptive, Revision, LIMITS};
 struct Results {
     s: Score,
     alarm: Option<usize>,
     errors: Vec<(usize, f64)>,
     covered: usize,
     abstentions: usize,
+    width_sum: f64,
 }
 fn simulate(
     loads: &[Load],
@@ -80,8 +83,29 @@ fn simulate(
     policy: &str,
     followup: bool,
 ) -> Result<Results> {
+    simulate_revision(
+        loads,
+        i,
+        f,
+        net,
+        radius,
+        (policy, followup, Revision::Initial),
+    )
+}
+
+fn simulate_revision(
+    loads: &[Load],
+    i: usize,
+    f: &Frozen,
+    net: &Chain,
+    radius: f64,
+    (policy, followup, revision): (&str, bool, Revision),
+) -> Result<Results> {
+    let joint = revision != Revision::Initial;
     let mut hist = History::default();
     let mut observer = Observer::default();
+    let mut adaptive = Adaptive::new(revision, i);
+    let mut stress = unified::Stress::default();
     let mut plant = Plant::default();
     let mut result = Results {
         s: Score::default(),
@@ -89,9 +113,17 @@ fn simulate(
         errors: vec![],
         covered: 0,
         abstentions: 0,
+        width_sum: 0.,
     };
     let s = &mut result.s;
     let threshold = match policy {
+        "unified" | "point" | "no_net" | "same_limit" => {
+            if joint {
+                f.neural[i]
+            } else {
+                LIMITS[i]
+            }
+        }
         "exposure" => f.exposure[i],
         "rate" => f.rate[i],
         "late" | "guard" => 0.97,
@@ -103,9 +135,37 @@ fn simulate(
     for (h, load) in loads.iter().enumerate() {
         let (r, t) = plant.step(i, load);
         let (x, raw) = hist.features(&r, &f.weights[i]);
-        let neural = raw + f.nets[i].correction(x);
+        let neural = if policy == "no_net" {
+            raw
+        } else {
+            raw + f.nets[i].correction(x)
+        };
+        let candidate = matches!(policy, "unified" | "point" | "no_net");
+        let neural = if candidate {
+            let blend = [0.85, 0.15, 0.45, 0.85, 0.85, 0.6][i];
+            let blend = if joint {
+                // Fall back to reconstructed demand stress as residuals rise.
+                let weight = ((adaptive.radius(radius) - 0.03) / 0.03).clamp(0., 1.);
+                if i == 4 {
+                    0.85
+                } else {
+                    blend * weight
+                }
+            } else {
+                blend
+            };
+            (1. - blend) * neural + blend * stress.estimate(i, &r, neural)
+        } else {
+            neural
+        };
+        let band = if candidate {
+            adaptive.radius(radius)
+        } else {
+            radius
+        };
         let pred = match policy {
-            "exposure" | "matched" | "late" => raw,
+            "unified" | "point" | "no_net" => adaptive.predict(neural),
+            "same_limit" | "exposure" | "matched" | "late" => raw,
             "rate" => hist.last * r.age as f64 / hist.age.max(1) as f64,
             "guard" => raw + net.correction(x),
             "m18" => neural + observer.offset,
@@ -124,12 +184,17 @@ fn simulate(
                 s.inspections += 1;
             }
             result.errors.push((h, (pred - w).abs()));
-            result.covered += usize::from((pred - w).abs() <= radius);
+            result.covered += usize::from((pred - w).abs() <= band);
+            result.width_sum += 2. * band;
         }
         if observer.update(&r, neural, if followup { 4 } else { 3 }) {
             result.alarm = Some(h);
         }
         let mut estimate = Some(pred);
+        if candidate {
+            estimate = adaptive.decide(&r, &hist, neural, band, threshold, policy != "point");
+            result.abstentions += usize::from(estimate.is_none() && r.inputs.is_some());
+        }
         if policy == "interval"
             && r.inputs.is_some()
             && interval_request(pred, radius, threshold).is_none()
@@ -221,38 +286,189 @@ pub fn run(followup: bool, holdout: bool) -> Result<()> {
                     .context("interval")?;
                 for &policy in policies {
                     let v = simulate(&loads, i, &f, &nets[i], width / 2., policy, followup)?;
-                    let s = v.s;
-                    let post = v.errors.iter().filter(|e| e.0 >= full);
-                    let recover = v
-                        .errors
-                        .windows(3)
-                        .find(|w| w[0].0 >= full && w.iter().all(|e| e.1 <= 0.05))
-                        .map(|w| w[2].0 - full);
-                    out.serialize((
+                    write_row(
+                        &mut out,
                         (name, seed, control, policy),
-                        (
-                            s.output,
-                            s.planned,
-                            s.failures,
-                            s.false_alarms,
-                            s.inspections,
-                            s.downtime,
-                            s.cost,
-                            s.deadline_violations,
-                        ),
-                        (
-                            onset,
-                            full,
-                            v.alarm,
-                            recover,
-                            post.clone().map(|e| e.1).sum::<f64>(),
-                            post.count(),
-                            v.errors.len(),
-                            v.covered,
+                        (onset, full),
+                        width,
+                        v,
+                    )?;
+                }
+            }
+        }
+    }
+    out.flush()?;
+    Ok(())
+}
+
+fn write_row(
+    out: &mut csv::Writer<impl std::io::Write>,
+    key: (&str, u64, &str, &str),
+    (onset, full): (usize, usize),
+    width: f64,
+    v: Results,
+) -> Result<()> {
+    let width = if matches!(key.3, "point" | "unified" | "no_net") && !v.errors.is_empty() {
+        v.width_sum / v.errors.len() as f64
+    } else {
+        width
+    };
+    let s = v.s;
+    let post = v.errors.iter().filter(|e| e.0 >= full);
+    let recover = v
+        .errors
+        .windows(3)
+        .find(|w| w[0].0 >= full && w.iter().all(|e| e.1 <= 0.05))
+        .map(|w| w[2].0 - full);
+    out.serialize((
+        key,
+        (
+            s.output,
+            s.planned,
+            s.failures,
+            s.false_alarms,
+            s.inspections,
+            s.downtime,
+            s.cost,
+            s.deadline_violations,
+        ),
+        (
+            onset,
+            full,
+            v.alarm,
+            recover,
+            post.clone().map(|e| e.1).sum::<f64>(),
+            post.count(),
+            v.errors.len(),
+            v.covered,
+            width,
+            v.abstentions,
+        ),
+    ))?;
+    Ok(())
+}
+
+pub fn unified(mode: &str) -> Result<()> {
+    let f: Frozen = serde_json::from_str(include_str!("../../../reports/cycle/frozen.json"))?;
+    let intervals: Value =
+        serde_json::from_str(include_str!("../../../reports/cycle/forecast.json"))?;
+    let mut out = csv::Writer::from_writer(std::io::stdout().lock());
+    out.write_record("scenario,seed,family,policy,output,planned,failures,false_alarms,inspections,downtime,cost,deadlines,onset,full,alarm,recovery,post_error,post_n,labels,covered,width,abstain".split(','))?;
+
+    let revision = match mode {
+        "integrated" => Revision::Integrated,
+        "joint" => Revision::Joint,
+        _ => Revision::Initial,
+    };
+    let dev = mode == "develop";
+    let replication = mode == "confirm";
+    for name in [
+        "nominal",
+        "square",
+        "high",
+        "cycling",
+        "nonlinear",
+        "noise",
+        "bias",
+        "drift",
+        "burst",
+        "combined",
+        "step",
+        "ramp",
+        "abrupt",
+        "gradual",
+        "fatigue",
+        "transient",
+        "creep",
+        "fouling",
+    ] {
+        if replication && name != "nominal" {
+            continue;
+        }
+        let stress = matches!(name, "noise" | "bias" | "drift" | "burst" | "combined");
+        for level in if stress { 1..=2 } else { 0..=0 } {
+            let label = if stress {
+                format!("{name}{level}")
+            } else {
+                name.to_string()
+            };
+            for seed in if revision == Revision::Integrated {
+                if name == "nominal" {
+                    31000..33048
+                } else {
+                    34000..34128
+                }
+            } else if revision == Revision::Joint {
+                if name == "nominal" {
+                    27000..29048
+                } else {
+                    30000..30128
+                }
+            } else if replication {
+                24000..26048
+            } else if dev {
+                21000..if name == "nominal" { 21512 } else { 21064 }
+            } else if name == "nominal" {
+                22000..22512
+            } else {
+                23000..23128
+            } {
+                let (loads, onset, full) = match name {
+                    "step" => (plant::scenario(seed, name, level), 600, 600),
+                    "ramp" => (plant::scenario(seed, name, level), 300, 600),
+                    _ if stress => (plant::scenario(seed, name, level), 0, 0),
+                    _ => plant::reserved(seed, name),
+                };
+                for (i, control) in CONTROLS.iter().enumerate() {
+                    ensure!(intervals[i]["family"] == *control, "wrong interval");
+                    let width = intervals[i]["conservative"]["width"]
+                        .as_f64()
+                        .context("interval")?;
+                    for policy in [
+                        "unified",
+                        "point",
+                        "exposure",
+                        "rate",
+                        "frozen",
+                        "m18",
+                        "same_limit",
+                        "no_net",
+                        "m25",
+                        "m28",
+                        "interval",
+                        "condition80",
+                        "condition82",
+                        "fixed",
+                    ] {
+                        if (dev || replication)
+                            && !matches!(
+                                policy,
+                                "unified" | "point" | "no_net" | "exposure" | "rate"
+                            )
+                        {
+                            continue;
+                        }
+                        let variant = if matches!(policy, "m25" | "m28") {
+                            "scaled"
+                        } else {
+                            policy
+                        };
+                        let v = simulate_revision(
+                            &loads,
+                            i,
+                            &f,
+                            &f.nets[i],
+                            width / 2.,
+                            (variant, policy != "m25", revision),
+                        )?;
+                        write_row(
+                            &mut out,
+                            (&label, seed, control, policy),
+                            (onset, full),
                             width,
-                            v.abstentions,
-                        ),
-                    ))?;
+                            v,
+                        )?;
+                    }
                 }
             }
         }

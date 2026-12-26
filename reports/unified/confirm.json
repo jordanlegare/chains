@@ -1,0 +1,743 @@
+{
+  "results": {
+    "nominal": {
+      "gates": {
+        "point": false,
+        "exposure": false,
+        "rate": true,
+        "no_net": true,
+        "interval_nonregression": false,
+        "coverage": true
+      },
+      "pump": {
+        "totals": {
+          "unified": {
+            "mean_cost": 235.81540527343756,
+            "failures": 14996,
+            "false_alarms": 0,
+            "deadlines": 10,
+            "coverage": 0.9783920325647998,
+            "mean_width": 0.053407252954586946,
+            "labels": 186459,
+            "abstentions": 55811
+          },
+          "point": {
+            "mean_cost": 235.98562011718735,
+            "failures": 14996,
+            "false_alarms": 0,
+            "deadlines": 10,
+            "coverage": 0.9782858951066883,
+            "mean_width": 0.05330043484939983,
+            "labels": 183291,
+            "abstentions": 0
+          },
+          "exposure": {
+            "mean_cost": 235.83513183593794,
+            "failures": 14996,
+            "false_alarms": 0,
+            "deadlines": 10,
+            "coverage": 0.9204032557413913,
+            "mean_width": 0.03921454212694512,
+            "labels": 185887,
+            "abstentions": 0
+          },
+          "rate": {
+            "mean_cost": 235.8329101562502,
+            "failures": 14997,
+            "false_alarms": 0,
+            "deadlines": 10,
+            "coverage": 1.0,
+            "mean_width": 0.03921454212694515,
+            "labels": 186136,
+            "abstentions": 0
+          },
+          "no_net": {
+            "mean_cost": 235.81511230468757,
+            "failures": 14996,
+            "false_alarms": 0,
+            "deadlines": 10,
+            "coverage": 0.9784228225715619,
+            "mean_width": 0.05342238900565485,
+            "labels": 186447,
+            "abstentions": 56043
+          }
+        },
+        "paired": {
+          "point": {
+            "n": 2048,
+            "mean": -0.17021484375,
+            "low": -0.20705081856524335,
+            "high": -0.13337886893475667,
+            "wins": 354,
+            "losses": 1318,
+            "passed": true,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "exposure": {
+            "n": 2048,
+            "mean": -0.0197265625,
+            "low": -0.03470753642135746,
+            "high": -0.004745588578642535,
+            "wins": 197,
+            "losses": 514,
+            "passed": true,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "rate": {
+            "n": 2048,
+            "mean": -0.0175048828125,
+            "low": -0.046077700949567965,
+            "high": 0.01106793532456796,
+            "wins": 303,
+            "losses": 478,
+            "passed": false,
+            "failures": -1,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "no_net": {
+            "n": 2048,
+            "mean": 0.00029296875000000004,
+            "low": 4.910281925445142e-05,
+            "high": 0.0005368346807455486,
+            "wins": 2,
+            "losses": 9,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          }
+        }
+      },
+      "filter": {
+        "totals": {
+          "unified": {
+            "mean_cost": 453.62497558593776,
+            "failures": 29553,
+            "false_alarms": 0,
+            "deadlines": 1239,
+            "coverage": 0.9842933511325985,
+            "mean_width": 0.04760639677738573,
+            "labels": 166299,
+            "abstentions": 89553
+          },
+          "point": {
+            "mean_cost": 455.4386474609371,
+            "failures": 29550,
+            "false_alarms": 0,
+            "deadlines": 1278,
+            "coverage": 0.9839694971875793,
+            "mean_width": 0.04755027233251489,
+            "labels": 169427,
+            "abstentions": 0
+          },
+          "exposure": {
+            "mean_cost": 453.716918945312,
+            "failures": 29550,
+            "false_alarms": 0,
+            "deadlines": 1238,
+            "coverage": 0.9244617925236451,
+            "mean_width": 0.037448632777320266,
+            "labels": 166525,
+            "abstentions": 0
+          },
+          "rate": {
+            "mean_cost": 454.14609374999924,
+            "failures": 29601,
+            "false_alarms": 0,
+            "deadlines": 1238,
+            "coverage": 1.0,
+            "mean_width": 0.037448632777320294,
+            "labels": 166284,
+            "abstentions": 0
+          },
+          "no_net": {
+            "mean_cost": 453.73281249999997,
+            "failures": 29557,
+            "false_alarms": 0,
+            "deadlines": 1240,
+            "coverage": 0.9844208299273933,
+            "mean_width": 0.047559968719264836,
+            "labels": 166376,
+            "abstentions": 89472
+          }
+        },
+        "paired": {
+          "point": {
+            "n": 2048,
+            "mean": -1.813671875,
+            "low": -2.039058870558373,
+            "high": -1.5882848794416269,
+            "wins": 1687,
+            "losses": 201,
+            "passed": false,
+            "failures": 3,
+            "deadlines": -39,
+            "false_alarms": 0
+          },
+          "exposure": {
+            "n": 2048,
+            "mean": -0.091943359375,
+            "low": -0.19268685584461506,
+            "high": 0.008800137094615051,
+            "wins": 556,
+            "losses": 333,
+            "passed": false,
+            "failures": 3,
+            "deadlines": 1,
+            "false_alarms": 0
+          },
+          "rate": {
+            "n": 2048,
+            "mean": -0.5211181640625,
+            "low": -0.7604694424571481,
+            "high": -0.28176688566785185,
+            "wins": 825,
+            "losses": 790,
+            "passed": false,
+            "failures": -48,
+            "deadlines": 1,
+            "false_alarms": 0
+          },
+          "no_net": {
+            "n": 2048,
+            "mean": -0.1078369140625,
+            "low": -0.1767354905191525,
+            "high": -0.0389383376058475,
+            "wins": 263,
+            "losses": 166,
+            "passed": true,
+            "failures": -4,
+            "deadlines": -1,
+            "false_alarms": 0
+          }
+        }
+      },
+      "chiller": {
+        "totals": {
+          "unified": {
+            "mean_cost": 625.5195312500003,
+            "failures": 44121,
+            "false_alarms": 0,
+            "deadlines": 1958,
+            "coverage": 0.9757604790419162,
+            "mean_width": 0.04979026669516821,
+            "labels": 167000,
+            "abstentions": 53849
+          },
+          "point": {
+            "mean_cost": 626.3611328125004,
+            "failures": 44117,
+            "false_alarms": 0,
+            "deadlines": 1965,
+            "coverage": 0.9757989395242189,
+            "mean_width": 0.04975344815637511,
+            "labels": 167472,
+            "abstentions": 0
+          },
+          "exposure": {
+            "mean_cost": 625.4384765625006,
+            "failures": 44128,
+            "false_alarms": 0,
+            "deadlines": 1957,
+            "coverage": 0.9321953844314241,
+            "mean_width": 0.04043586598708892,
+            "labels": 167260,
+            "abstentions": 0
+          },
+          "rate": {
+            "mean_cost": 626.0163818359376,
+            "failures": 44121,
+            "false_alarms": 0,
+            "deadlines": 1962,
+            "coverage": 1.0,
+            "mean_width": 0.040435865987088926,
+            "labels": 167491,
+            "abstentions": 0
+          },
+          "no_net": {
+            "mean_cost": 625.5113769531251,
+            "failures": 44121,
+            "false_alarms": 0,
+            "deadlines": 1958,
+            "coverage": 0.9757043813538012,
+            "mean_width": 0.049800566625732956,
+            "labels": 167026,
+            "abstentions": 53872
+          }
+        },
+        "paired": {
+          "point": {
+            "n": 2048,
+            "mean": -0.8416015625,
+            "low": -0.92626542608789,
+            "high": -0.7569376989121099,
+            "wins": 1192,
+            "losses": 476,
+            "passed": false,
+            "failures": 4,
+            "deadlines": -7,
+            "false_alarms": 0
+          },
+          "exposure": {
+            "n": 2048,
+            "mean": 0.0810546875,
+            "low": 0.0025057322605435417,
+            "high": 0.15960364273945646,
+            "wins": 545,
+            "losses": 496,
+            "passed": false,
+            "failures": -7,
+            "deadlines": 1,
+            "false_alarms": 0
+          },
+          "rate": {
+            "n": 2048,
+            "mean": -0.4968505859375,
+            "low": -0.584749645884137,
+            "high": -0.4089515259908629,
+            "wins": 1010,
+            "losses": 492,
+            "passed": true,
+            "failures": 0,
+            "deadlines": -4,
+            "false_alarms": 0
+          },
+          "no_net": {
+            "n": 2048,
+            "mean": 0.008154296875,
+            "low": 0.0010726790159442962,
+            "high": 0.015235914734055703,
+            "wins": 74,
+            "losses": 57,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          }
+        }
+      },
+      "servo": {
+        "totals": {
+          "unified": {
+            "mean_cost": 235.23564453124965,
+            "failures": 14951,
+            "false_alarms": 0,
+            "deadlines": 21,
+            "coverage": 0.9873939251437488,
+            "mean_width": 0.05008118846343049,
+            "labels": 187132,
+            "abstentions": 0
+          },
+          "point": {
+            "mean_cost": 235.23564453124965,
+            "failures": 14951,
+            "false_alarms": 0,
+            "deadlines": 21,
+            "coverage": 0.9873939251437488,
+            "mean_width": 0.05008118846343049,
+            "labels": 187132,
+            "abstentions": 0
+          },
+          "exposure": {
+            "mean_cost": 235.23564453124965,
+            "failures": 14951,
+            "false_alarms": 0,
+            "deadlines": 21,
+            "coverage": 0.9210931321206421,
+            "mean_width": 0.04000437479684091,
+            "labels": 187132,
+            "abstentions": 0
+          },
+          "rate": {
+            "mean_cost": 235.23564453124965,
+            "failures": 14951,
+            "false_alarms": 0,
+            "deadlines": 21,
+            "coverage": 1.0,
+            "mean_width": 0.04000437479684091,
+            "labels": 187132,
+            "abstentions": 0
+          },
+          "no_net": {
+            "mean_cost": 235.23564453124965,
+            "failures": 14951,
+            "false_alarms": 0,
+            "deadlines": 21,
+            "coverage": 0.987308424000171,
+            "mean_width": 0.0500968563333211,
+            "labels": 187132,
+            "abstentions": 0
+          }
+        },
+        "paired": {
+          "point": {
+            "n": 2048,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "exposure": {
+            "n": 2048,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "rate": {
+            "n": 2048,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "no_net": {
+            "n": 2048,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          }
+        }
+      },
+      "ups": {
+        "totals": {
+          "unified": {
+            "mean_cost": 427.05261230468716,
+            "failures": 29468,
+            "false_alarms": 0,
+            "deadlines": 981,
+            "coverage": 0.9721511047754812,
+            "mean_width": 0.05832090857567632,
+            "labels": 175375,
+            "abstentions": 73241
+          },
+          "point": {
+            "mean_cost": 428.0054443359372,
+            "failures": 29466,
+            "false_alarms": 0,
+            "deadlines": 989,
+            "coverage": 0.9725696767957539,
+            "mean_width": 0.058204710534727866,
+            "labels": 174843,
+            "abstentions": 0
+          },
+          "exposure": {
+            "mean_cost": 427.0642089843744,
+            "failures": 29486,
+            "false_alarms": 0,
+            "deadlines": 981,
+            "coverage": 0.9299857590430077,
+            "mean_width": 0.044848643994164154,
+            "labels": 175550,
+            "abstentions": 0
+          },
+          "rate": {
+            "mean_cost": 427.6282958984373,
+            "failures": 29486,
+            "false_alarms": 0,
+            "deadlines": 986,
+            "coverage": 1.0,
+            "mean_width": 0.04484864399416416,
+            "labels": 175375,
+            "abstentions": 0
+          },
+          "no_net": {
+            "mean_cost": 427.05219726562467,
+            "failures": 29468,
+            "false_alarms": 0,
+            "deadlines": 980,
+            "coverage": 0.9719145975661219,
+            "mean_width": 0.0584192396169425,
+            "labels": 175358,
+            "abstentions": 73434
+          }
+        },
+        "paired": {
+          "point": {
+            "n": 2048,
+            "mean": -0.95283203125,
+            "low": -1.034118178370042,
+            "high": -0.8715458841299581,
+            "wins": 1119,
+            "losses": 610,
+            "passed": false,
+            "failures": 2,
+            "deadlines": -8,
+            "false_alarms": 0
+          },
+          "exposure": {
+            "n": 2048,
+            "mean": -0.011596679687499997,
+            "low": -0.12429103848125062,
+            "high": 0.10109767910625062,
+            "wins": 643,
+            "losses": 669,
+            "passed": false,
+            "failures": -18,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "rate": {
+            "n": 2048,
+            "mean": -0.57568359375,
+            "low": -0.6984927472985167,
+            "high": -0.4528744402014832,
+            "wins": 910,
+            "losses": 678,
+            "passed": true,
+            "failures": -18,
+            "deadlines": -5,
+            "false_alarms": 0
+          },
+          "no_net": {
+            "n": 2048,
+            "mean": 0.0004150390624999998,
+            "low": -0.006599107447260575,
+            "high": 0.0074291855722605745,
+            "wins": 27,
+            "losses": 38,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 1,
+            "false_alarms": 0
+          }
+        }
+      },
+      "sensor": {
+        "totals": {
+          "unified": {
+            "mean_cost": 625.5416015624997,
+            "failures": 44192,
+            "false_alarms": 0,
+            "deadlines": 1954,
+            "coverage": 0.9779622676709965,
+            "mean_width": 0.04825472406446953,
+            "labels": 171524,
+            "abstentions": 47177
+          },
+          "point": {
+            "mean_cost": 626.2148193359385,
+            "failures": 44187,
+            "false_alarms": 0,
+            "deadlines": 1961,
+            "coverage": 0.9780899584982492,
+            "mean_width": 0.048243244571853944,
+            "labels": 166499,
+            "abstentions": 0
+          },
+          "exposure": {
+            "mean_cost": 625.5318359375,
+            "failures": 44195,
+            "false_alarms": 0,
+            "deadlines": 1954,
+            "coverage": 0.921090503934449,
+            "mean_width": 0.03906638214311261,
+            "labels": 172324,
+            "abstentions": 0
+          },
+          "rate": {
+            "mean_cost": 625.8620117187504,
+            "failures": 44199,
+            "false_alarms": 0,
+            "deadlines": 1956,
+            "coverage": 1.0,
+            "mean_width": 0.03906638214311257,
+            "labels": 170528,
+            "abstentions": 0
+          },
+          "no_net": {
+            "mean_cost": 625.5267578124991,
+            "failures": 44192,
+            "false_alarms": 0,
+            "deadlines": 1954,
+            "coverage": 0.9777785546155818,
+            "mean_width": 0.048129798167991816,
+            "labels": 171636,
+            "abstentions": 46933
+          }
+        },
+        "paired": {
+          "point": {
+            "n": 2048,
+            "mean": -0.6732177734375,
+            "low": -0.7631296079908465,
+            "high": -0.5833059388841535,
+            "wins": 606,
+            "losses": 1284,
+            "passed": false,
+            "failures": 5,
+            "deadlines": -7,
+            "false_alarms": 0
+          },
+          "exposure": {
+            "n": 2048,
+            "mean": 0.009765624999999998,
+            "low": -0.03655801455384707,
+            "high": 0.05608926455384707,
+            "wins": 705,
+            "losses": 246,
+            "passed": false,
+            "failures": -3,
+            "deadlines": 0,
+            "false_alarms": 0
+          },
+          "rate": {
+            "n": 2048,
+            "mean": -0.32041015625,
+            "low": -0.4065348687167347,
+            "high": -0.23428544378326532,
+            "wins": 662,
+            "losses": 882,
+            "passed": true,
+            "failures": -7,
+            "deadlines": -2,
+            "false_alarms": 0
+          },
+          "no_net": {
+            "n": 2048,
+            "mean": 0.01484375,
+            "low": 0.004955769311663215,
+            "high": 0.024731730688336784,
+            "wins": 146,
+            "losses": 67,
+            "passed": false,
+            "failures": 0,
+            "deadlines": 0,
+            "false_alarms": 0
+          }
+        }
+      },
+      "fleet": {
+        "totals": {
+          "unified": {
+            "mean_cost": 2602.789770507809,
+            "failures": 177281,
+            "false_alarms": 0,
+            "deadlines": 6163,
+            "coverage": 0.9793962548479819,
+            "mean_width": 0.05130704466061689,
+            "labels": 1053789,
+            "abstentions": 319631
+          },
+          "point": {
+            "mean_cost": 2607.2413085937496,
+            "failures": 177267,
+            "false_alarms": 0,
+            "deadlines": 6224,
+            "coverage": 0.9794481359138866,
+            "mean_width": 0.051245232606095176,
+            "labels": 1048664,
+            "abstentions": 0
+          },
+          "exposure": {
+            "mean_cost": 2602.8222167968756,
+            "failures": 177306,
+            "false_alarms": 0,
+            "deadlines": 6161,
+            "coverage": 0.9247438554705797,
+            "mean_width": 0.040183130267895176,
+            "labels": 1054678,
+            "abstentions": 0
+          },
+          "rate": {
+            "mean_cost": 2604.721337890631,
+            "failures": 177355,
+            "false_alarms": 0,
+            "deadlines": 6173,
+            "coverage": 1.0,
+            "mean_width": 0.040184711955967796,
+            "labels": 1052946,
+            "abstentions": 0
+          },
+          "no_net": {
+            "mean_cost": 2602.8739013671807,
+            "failures": 177285,
+            "false_alarms": 0,
+            "deadlines": 6163,
+            "coverage": 0.97932873170616,
+            "mean_width": 0.05130205454425365,
+            "labels": 1053975,
+            "abstentions": 319754
+          }
+        },
+        "paired": {
+          "point": {
+            "n": 2048,
+            "mean": -4.4515380859375,
+            "low": -4.724549077832175,
+            "high": -4.178527094042825,
+            "wins": 1716,
+            "losses": 299,
+            "passed": false,
+            "failures": 14,
+            "deadlines": -61,
+            "false_alarms": 0
+          },
+          "exposure": {
+            "n": 2048,
+            "mean": -0.0324462890625,
+            "low": -0.2085690889995158,
+            "high": 0.1436765108745158,
+            "wins": 943,
+            "losses": 815,
+            "passed": false,
+            "failures": -25,
+            "deadlines": 2,
+            "false_alarms": 0
+          },
+          "rate": {
+            "n": 2048,
+            "mean": -1.9315673828125,
+            "low": -2.229711779385914,
+            "high": -1.6334229862390859,
+            "wins": 1186,
+            "losses": 738,
+            "passed": true,
+            "failures": -74,
+            "deadlines": -10,
+            "false_alarms": 0
+          },
+          "no_net": {
+            "n": 2048,
+            "mean": -0.08413085937499999,
+            "low": -0.1545217937372343,
+            "high": -0.013739925012765691,
+            "wins": 421,
+            "losses": 263,
+            "passed": true,
+            "failures": -4,
+            "deadlines": 0,
+            "false_alarms": 0
+          }
+        }
+      }
+    }
+  },
+  "release": false
+}

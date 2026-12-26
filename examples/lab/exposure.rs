@@ -53,7 +53,7 @@ fn predict(x: &Features, w: &Features) -> f64 {
 
 // Iteratively reweighted ridge regression. Bound the influence of anomalous
 // inspections without consulting the simulator's failure or shock flags.
-fn fit(data: &[(Features, f64)]) -> Features {
+pub(super) fn fit(data: &[(Features, f64)]) -> Features {
     let mut w = [0.; D];
     for pass in 0..6 {
         let mut a = [[0.; D + 1]; D];

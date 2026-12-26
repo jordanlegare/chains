@@ -1,0 +1,48 @@
+{
+  "fit": "B0005",
+  "aging_per_hour": 0.002055959521960095,
+  "sag": 0.21274461588933904,
+  "heldout": {
+    "B0006": {
+      "discharges": 168,
+      "initial_Ah": 2.035337591005598,
+      "prior": {
+        "capacity_mae_Ah": 1.2799390088519045,
+        "voltage_mae_V": 0.06076082821838823
+      },
+      "constant": {
+        "capacity_mae_Ah": 0.49141200519077133,
+        "voltage_mae_V": 0.538686938322989
+      },
+      "fitted": {
+        "capacity_mae_Ah": 0.16495774371918565,
+        "voltage_mae_V": 0.057844297206101375
+      },
+      "lower_mae": {
+        "capacity_mae_Ah": true,
+        "voltage_mae_V": true
+      }
+    },
+    "B0007": {
+      "discharges": 168,
+      "initial_Ah": 1.89105229539079,
+      "prior": {
+        "capacity_mae_Ah": 1.3899742520560305,
+        "voltage_mae_V": 0.10053975372081364
+      },
+      "constant": {
+        "capacity_mae_Ah": 0.248107725978627,
+        "voltage_mae_V": 0.47236312971447847
+      },
+      "fitted": {
+        "capacity_mae_Ah": 0.06729380756106934,
+        "voltage_mae_V": 0.02018520604053186
+      },
+      "lower_mae": {
+        "capacity_mae_Ah": true,
+        "voltage_mae_V": true
+      }
+    }
+  },
+  "pack_validation": false
+}

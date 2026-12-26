@@ -54,7 +54,7 @@ def compare(a,b):
     assert a.keys()==b.keys()
     delta=[round(a[s]['cost']-b[s]['cost'],7) for s in a]
     n=len(a)
-    radius={64:1.99834,128:1.97883,512:1.96462}[n]*stdev(delta)/n**0.5
+    radius={64:1.99834,128:1.97883,512:1.96462,2048:1.96113}[n]*stdev(delta)/n**0.5
     counts={k:sum(a[s][k]-b[s][k] for s in a) for k in ('failures','deadlines','false_alarms')}
     return dict(n=n,mean=mean(delta),low=mean(delta)-radius,high=mean(delta)+radius,
                 wins=sum(x<0 for x in delta),losses=sum(x>0 for x in delta),

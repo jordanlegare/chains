@@ -1,0 +1,223 @@
+{
+  "hydraulic": {
+    "fit": 1323,
+    "test": 882,
+    "flow_unit": "L/min",
+    "intercept": 6.478716888227513,
+    "slope_per_grade": -0.8117218658052652,
+    "grades": [
+      {
+        "grade": 0,
+        "n": 472,
+        "predicted": 6.478716888227513,
+        "observed": 6.683624046610169,
+        "mae": 0.20490715838265625
+      },
+      {
+        "grade": 1,
+        "n": 205,
+        "predicted": 5.666995022422248,
+        "observed": 6.488761235772357,
+        "mae": 0.8217662133501096
+      },
+      {
+        "grade": 2,
+        "n": 205,
+        "predicted": 4.855273156616983,
+        "observed": 6.392608894308943,
+        "mae": 1.5373357376919603
+      }
+    ],
+    "heldout_mae": 0.6579728783676169,
+    "constant_mae": 0.6202397757621567,
+    "lower_mae": false,
+    "exploratory": {
+      "fit": 591,
+      "slope": -0.14919019898461974,
+      "intercept": 6.639065485209235,
+      "tests": [
+        {
+          "cooler": 20,
+          "n": 141,
+          "mae": 0.026882507404087562,
+          "constant_mae": 0.13069757199201584
+        },
+        {
+          "cooler": 100,
+          "n": 741,
+          "mae": 0.045492835138937315,
+          "constant_mae": 0.12107220870791667
+        }
+      ]
+    },
+    "longitudinal_wear_validated": false
+  },
+  "drives": {
+    "2013": {
+      "days": 122,
+      "eligible_drive_days": 1029807,
+      "incidents": 166,
+      "enough_incidents": true,
+      "exclusions": {
+        "discontinuities_including_start": 1,
+        "fit_no_eligible_history": 13252,
+        "fit_excluded_failures": 3,
+        "missing_next_snapshot": 458,
+        "test_no_eligible_history": 13819,
+        "test_excluded_failures": 5
+      },
+      "bins": [
+        {
+          "smart5_positive": false,
+          "smart197_positive": false,
+          "fit_days": 1353907,
+          "fit_failures": 75,
+          "risk": 5.613375788180742e-05,
+          "test_days": 946107,
+          "test_failures": 51,
+          "observed": 5.390510798461485e-05
+        },
+        {
+          "smart5_positive": false,
+          "smart197_positive": true,
+          "fit_days": 26647,
+          "fit_failures": 13,
+          "risk": 0.0005253480430785396,
+          "test_days": 19882,
+          "test_failures": 31,
+          "observed": 0.001559199275726788
+        },
+        {
+          "smart5_positive": true,
+          "smart197_positive": false,
+          "fit_days": 96804,
+          "fit_failures": 56,
+          "risk": 0.0005888064789372559,
+          "test_days": 55612,
+          "test_failures": 27,
+          "observed": 0.0004855067251672301
+        },
+        {
+          "smart5_positive": true,
+          "smart197_positive": true,
+          "fit_days": 8914,
+          "fit_failures": 43,
+          "risk": 0.00493494840735756,
+          "test_days": 8206,
+          "test_failures": 57,
+          "observed": 0.006946136972946625
+        }
+      ],
+      "baseline": 0.00012649080855885254,
+      "ci95": {
+        "brier": [
+          0.00011324933806407656,
+          0.00021254247073580824
+        ],
+        "baseline_brier": [
+          0.00011347384069662187,
+          0.00021305444425414208
+        ],
+        "delta": [
+          -5.827793200188932e-07,
+          -1.7119135149895896e-07
+        ],
+        "observed": [
+          0.00011348655078311023,
+          0.00021309235277749332
+        ],
+        "calibration_error": [
+          2.576582255960563e-05,
+          8.518297322778893e-05
+        ]
+      },
+      "brier": 0.00016080189629985781,
+      "baseline_brier": 0.00016117047357996434,
+      "delta": -3.685772801065236e-07,
+      "observed": 0.0001611952530911132,
+      "calibration_error": 4.361214358775789e-05
+    },
+    "2014": {
+      "days": 363,
+      "eligible_drive_days": 6265465,
+      "incidents": 1068,
+      "enough_incidents": true,
+      "exclusions": {
+        "missing_next_snapshot": 34007,
+        "test_no_eligible_history": 45085,
+        "test_excluded_failures": 27
+      },
+      "bins": [
+        {
+          "smart5_positive": false,
+          "smart197_positive": false,
+          "fit_days": 1353907,
+          "fit_failures": 75,
+          "risk": 5.613375788180742e-05,
+          "test_days": 5912771,
+          "test_failures": 376,
+          "observed": 6.359116563113978e-05
+        },
+        {
+          "smart5_positive": false,
+          "smart197_positive": true,
+          "fit_days": 26647,
+          "fit_failures": 13,
+          "risk": 0.0005253480430785396,
+          "test_days": 59065,
+          "test_failures": 188,
+          "observed": 0.003182934055701346
+        },
+        {
+          "smart5_positive": true,
+          "smart197_positive": false,
+          "fit_days": 96804,
+          "fit_failures": 56,
+          "risk": 0.0005888064789372559,
+          "test_days": 252806,
+          "test_failures": 219,
+          "observed": 0.0008662769079847789
+        },
+        {
+          "smart5_positive": true,
+          "smart197_positive": true,
+          "fit_days": 8914,
+          "fit_failures": 43,
+          "risk": 0.00493494840735756,
+          "test_days": 40823,
+          "test_failures": 285,
+          "observed": 0.006981358547877422
+        }
+      ],
+      "baseline": 0.00012649080855885254,
+      "ci95": {
+        "brier": [
+          0.00014793999716879015,
+          0.00019408351509923167
+        ],
+        "baseline_brier": [
+          0.0001482157137299487,
+          0.00019447500867628083
+        ],
+        "delta": [
+          -4.017797584056294e-07,
+          -2.458434201895463e-07
+        ],
+        "observed": [
+          0.00014823721509569078,
+          0.00019450821575459526
+        ],
+        "calibration_error": [
+          3.6193417001270256e-05,
+          7.986221466151673e-05
+        ]
+      },
+      "brier": 0.0001701080780220566,
+      "baseline_brier": 0.00017043109531388569,
+      "delta": -3.2301729182909137e-07,
+      "observed": 0.0001704582181849232,
+      "calibration_error": 5.6620067714562944e-05
+    }
+  },
+  "release": false
+}

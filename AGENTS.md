@@ -66,6 +66,15 @@ See the [local results and reproduction commands](reports/next/README.md) and [c
 | M32 One-million-asset experiment | Runner tested for gating, execution pending M23 | After M23, scale in stages toward 1,000,000 assets using an explicit experimental configuration. Preserve the default and supported fleet limits. Record resource ceilings, throughput, tail latency, checkpoint and restart behavior at every stage. Claim a scale only after learning and replay pass there. |
 | M33 Longitudinal shadow deployment | Deferred by owner | With equipment-owner approval, record timestamped forecasts before outcomes in read-only mode. Keep maintenance decisions independent. Predefine observation duration, event counts and review criteria. Reconcile alarms, missed events, service records and follow-up gaps with the owner before assessing M11. |
 
+### Integrated policy evidence
+
+Use the [final integrated study](reports/unified/README.md), [protocol](reports/unified/protocol.md) and [all scenario results](reports/unified/integrated.md). Reserve no further trials on 21000–21663, 22000–22511, 23000–23127, 24000–26047, 27000–29047, 30000–30127, 31000–33047 or 34000–34127. Keep the initial, replication and joint misses. Rebuild the tables with `python3 scripts/unified_report.py` and run `python3 tests/research.py`.
+
+- The final rule passed M25 on each of four changes and both M28 comparators on fatigue, transient, creep and fouling. Across all cases it passed exposure on 17/23, rate on 15/23 and both on 11/23.
+- The final nominal test passed against tuned exposure, both condition baselines and family rate on 2,048 seeds. The matched neural switch missed. M27 remains open. Suppression reduced mean cost and deadline misses but added 23 failures versus suppression off. Keep live defaults unchanged.
+- [Independent tests](reports/unified/measurements.md) improved held-out battery cell errors. The initial hydraulic slope failed. The follow-up was exploratory. Full equipment validation is still pending. Backblaze adds two chronological failure panels and a prevalence comparison. Calibration drift and incomplete service evidence leave M31 inconclusive. M11 release remains closed.
+- M23 is owner-run. Run `sh scripts/m32.sh` only after M23 passes. The wrapper rejected smoke evidence. No stages were run.
+
 ### Evaluation rules for this cycle
 
 Record budgets, comparison policies, splits and success criteria before scoring. Follow the evidence handling rules below. For M26 and M28 use equal delivered output and fresh paired seeds. Require the upper bound of the paired 95% interval for candidate minus comparator cost to be below zero with no aggregate increase in failures, false alarms or missed deadlines. Preserve per-seed and per-family regressions. Record implementation and gate outcomes separately. M11 remains closed and all live defaults stay unchanged.
