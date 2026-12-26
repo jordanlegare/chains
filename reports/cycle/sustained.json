@@ -1,0 +1,121 @@
+{
+  "arch": "x86_64",
+  "cpu": "model name\t: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+  "memory": "MemTotal:        8107108 kB",
+  "os": "linux",
+  "runs": [
+    {
+      "assets": 10000,
+      "elapsed_s": 4.987452342,
+      "events": 360000,
+      "events_per_second": 72181.1408538969,
+      "p95_update_ns": 5032,
+      "rss": [
+        {
+          "round": 6,
+          "rss_kib": 11832
+        },
+        {
+          "round": 12,
+          "rss_kib": 12340
+        },
+        {
+          "round": 18,
+          "rss_kib": 87188
+        },
+        {
+          "round": 24,
+          "rss_kib": 87656
+        },
+        {
+          "round": 30,
+          "rss_kib": 92400
+        },
+        {
+          "round": 36,
+          "rss_kib": 92872
+        }
+      ],
+      "saves": [
+        {
+          "bytes": 3286099,
+          "replay_verified": true,
+          "restart_s": 0.163638589,
+          "round": 12,
+          "save_s": 0.151957761
+        },
+        {
+          "bytes": 5119899,
+          "replay_verified": true,
+          "restart_s": 0.168638793,
+          "round": 24,
+          "save_s": 0.12886936
+        },
+        {
+          "bytes": 5130849,
+          "replay_verified": true,
+          "restart_s": 0.187075058,
+          "round": 36,
+          "save_s": 0.157095272
+        }
+      ]
+    },
+    {
+      "assets": 100000,
+      "elapsed_s": 50.673769261,
+      "events": 3600000,
+      "events_per_second": 71042.6726193953,
+      "p95_update_ns": 4906,
+      "rss": [
+        {
+          "round": 6,
+          "rss_kib": 93064
+        },
+        {
+          "round": 12,
+          "rss_kib": 105944
+        },
+        {
+          "round": 18,
+          "rss_kib": 829948
+        },
+        {
+          "round": 24,
+          "rss_kib": 834636
+        },
+        {
+          "round": 30,
+          "rss_kib": 877184
+        },
+        {
+          "round": 36,
+          "rss_kib": 881872
+        }
+      ],
+      "saves": [
+        {
+          "bytes": 32958650,
+          "replay_verified": true,
+          "restart_s": 1.465683753,
+          "round": 12,
+          "save_s": 1.48972718
+        },
+        {
+          "bytes": 51296650,
+          "replay_verified": true,
+          "restart_s": 1.639729808,
+          "round": 24,
+          "save_s": 1.373931517
+        },
+        {
+          "bytes": 51406150,
+          "replay_verified": true,
+          "restart_s": 1.6819727979999999,
+          "round": 36,
+          "save_s": 1.515014466
+        }
+      ]
+    }
+  ],
+  "threads": 4
+}

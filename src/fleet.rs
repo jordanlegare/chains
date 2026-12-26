@@ -303,7 +303,7 @@ impl Fleet {
             c.observe_every > 0
                 && (1..=1048576).contains(&c.budget_kib)
                 && c.reserve_mib <= 1048576
-                && (1..=65536).contains(&c.max_assets)
+                && (1..=100000).contains(&c.max_assets)
                 && (1..=4096).contains(&c.max_inputs),
             "Invalid fleet limits"
         );

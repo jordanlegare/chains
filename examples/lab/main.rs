@@ -1,9 +1,12 @@
 //! Opt-in research harness. All interventions are accounting entries.
+mod adapter;
 mod challenge;
 mod exposure;
 mod model;
 mod plant;
 mod replay;
+mod study;
+mod sustained;
 use anyhow::{ensure, Context, Result};
 use industry::FleetKernel;
 use plant::{Load, Plant, Reading, CONTROLS};
@@ -275,11 +278,19 @@ fn main() -> Result<()> {
         [mode] if mode == "exposure" => exposure::evaluate()?,
         [mode] if mode == "challenge" => challenge::evaluate()?,
         [mode] if mode == "bench" => benchmark()?,
+        [mode, path] if mode == "study" => return study::run(path, false),
+        [mode, path] if mode == "replicate" => return study::run(path, true),
+        [mode, path] if mode == "forecast" => study::forecast(path)?,
+        [mode] if mode == "freeze" => study::freeze()?,
+        [mode] if mode == "sustained" => sustained::run()?,
         [mode] if mode == "scale" => replay::scale()?,
+        [mode, path] if mode == "compressor" => {
+            adapter::read(std::io::BufReader::new(std::fs::File::open(path)?))?
+        }
         [mode, path] if mode == "replay" => replay::read(std::fs::File::open(path)?)?,
         [mode, path] if mode == "audit" => replay::audit(std::fs::File::open(path)?)?,
         _ => {
-            anyhow::bail!("expected exposure | challenge | bench | scale | replay CSV | audit CSV")
+            anyhow::bail!("expected exposure | challenge | bench | scale | sustained | freeze | study MODEL | replicate MODEL | forecast MODEL | compressor JSONL | replay CSV | audit CSV")
         }
     };
     println!("{}", serde_json::to_string_pretty(&result)?);

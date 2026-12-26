@@ -21,6 +21,8 @@ fn propagate(mut failed: [bool; 6], parents: [Option<usize>; 6]) -> Result<[bool
 }
 pub struct Load {
     demand: f64,
+    damage: f64,
+    nonlinear: bool,
     shock: [bool; 6],
     missing: [bool; 6],
     noise: [f64; 6],
@@ -35,6 +37,8 @@ pub fn workloads(seed: u64, n: usize) -> Vec<Load> {
         (stream(1), stream(2), stream(3), stream(4));
     (0..n)
         .map(|_| Load {
+            damage: 1.,
+            nonlinear: false,
             demand: demand.gen_range(0.25..0.95),
             shock: propagate(
                 std::array::from_fn(|_| faults.gen_bool(0.006)),
@@ -89,7 +93,13 @@ impl Plant {
         self.wear = if load.shock[i] {
             1.
         } else {
-            (self.wear + 0.005 + 0.018 * stress).min(1.)
+            let multiplier = load.damage
+                * if load.nonlinear {
+                    1. + self.wear * self.wear
+                } else {
+                    1.
+                };
+            (self.wear + 0.005 * multiplier + 0.018 * stress * multiplier).min(1.)
         };
         let available = !load.missing[i];
         (
@@ -144,4 +154,42 @@ mod tests {
             assert!(t.failed && r.inspection.is_none() && r.inputs.is_none());
         }
     }
+}
+
+pub fn scenario(seed: u64, name: &str, severity: usize) -> Vec<Load> {
+    let mut loads = workloads(seed, super::OUTPUT);
+    let mut rng = ChaCha12Rng::seed_from_u64(seed);
+    rng.set_stream(5);
+    for (h, l) in loads.iter_mut().enumerate() {
+        let a = severity as f64;
+        match name {
+            "square" => l.demand = if h % 48 < 24 { 0.15 } else { 0.98 },
+            "high" => l.demand = 0.9,
+            "cycling" => {
+                if h % 24 < 4 {
+                    l.damage = 3.
+                }
+            }
+            "nonlinear" => l.nonlinear = true,
+            "step" if h >= 600 => l.damage = 1.5,
+            "ramp" => l.damage = 1. + 0.5 * ((h as f64 - 300.) / 300.).clamp(0., 1.),
+            _ => (),
+        }
+        for i in 0..6 {
+            let active = |kind| name == kind || name == "combined";
+            if active("noise") {
+                l.noise[i] += a * rng.gen_range(-0.04..0.04);
+            }
+            if active("bias") {
+                l.noise[i] += a * 0.03;
+            }
+            if active("drift") {
+                l.noise[i] += a * 0.06 * h as f64 / (super::OUTPUT - 1) as f64;
+            }
+            if active("burst") && (h + i * 17) % 120 < severity * 8 {
+                l.missing[i] = true;
+            }
+        }
+    }
+    loads
 }

@@ -14,6 +14,10 @@ pub struct History {
     last: f64,
 }
 impl History {
+    pub(super) fn estimate(&mut self, r: &Reading, w: &Features) -> f64 {
+        self.observe(r);
+        predict(&self.x, w)
+    }
     fn observe(&mut self, r: &Reading) {
         if r.age == 1 {
             *self = Self::default();

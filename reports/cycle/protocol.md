@@ -1,0 +1,17 @@
+# M12–M21 evaluation plan
+
+Recorded before scoring. Use the original synthetic-batches-v1 generator, six families and 1,200 batches per family. Use the frozen M10 weights and thresholds in reports/exposure.json. Fit the two-step vector chain as a residual on cumulative exposure on seeds 3000–3063. Tune only on 3100–3227. No held-out scenarios during development. Freeze thresholds per family, with the same measurement, confirmation, missing-reading and 96-batch rules. Use 4000–4511 for the primary held-out run. Retain each seed, family and failed comparison. Require negative upper paired 95% t bound, equal output and no aggregate increases in failures, false alarms or deadlines against exposure, both condition thresholds (0.80, 0.82) and family rate. Record exposure at neural thresholds separately.
+
+Use 5000–5063 as shared stress seeds. Test demand square waves and sustained high demand, accelerated wear from cycling and nonlinear degradation separately. Independently perturb response and inspection measurements with added uniform noise, offset, progressive bias, contiguous gaps and all four together at two severities. Use common draws by batch. Reprice the primary events with one coefficient at a time from 0 to four times its original value.
+
+For chronological calibration use independent continuations of the nominal process after training. Calibrate with 3300–3363 and evaluate with 6000–6063. Report observed-label coverage and abstain when the uncertainty interval contains the threshold. Evaluate remaining life on 6100–6163. Retain preventive and horizon censor counts. Use 6200–6263 for a 50% wear-rate step at batch 600 and a ramp from batch 300 through 600. Adaptive updates may use past inspections only.
+
+Keep all lab policies opt-in. No synthetic result, public dataset or retrospective test opens M11.
+
+M12 threshold selection minimizes development failures per family, breaking ties by cost plus 100 per deadline violation. Cap at 0.965 to keep margin for missing observations. Neural correction uses the shared two-step network with four units and seed 555 on consecutive exposure, age and prior inspection projection residual features. Use unadjusted two-sided paired intervals. Matched exposure is a diagnostic. The primary gate includes the four independently tuned comparators.
+
+The primary 512-seed exposure interval crossed zero. Preserve this unsuccessful study. For one independent replication, keep the exact frozen model, workloads, comparators, thresholds and gate. Use seeds 7000–9047 (2,048 pairs) to approximately halve the standard error. Do not pool, extend or select a subset. Report both trials.
+
+M16 supplementary chronological test uses a continuous 230,400-batch installation per family on seed 10000. The first, middle and last 76,800 batches are for fitting the residual, absolute-error calibration and scoring respectively. Fixed maintenance, thresholds from the frozen policy, the original pretrained exposure weights and the same conservative quantile rule are retained. Preserve the independent-installation coverage results.
+
+The continuous filter trajectory missed 90% on seed 10000. Preserve it and run one supplementary chronological trajectory per family on seed 11000 using the same lengths and estimator. Use quantile 0.90 + sqrt(ln(240)/(2n)) for all families to budget calibration uncertainty across six families. This is a conservative heuristic with dependent readings. Report widths and abstentions alongside coverage.

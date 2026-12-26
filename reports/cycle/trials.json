@@ -1,0 +1,3864 @@
+{
+  "nominal_0": {
+    "scores": {
+      "fixed": {
+        "failures": 57536,
+        "abstain": 0,
+        "deadlines": 1909,
+        "false_alarms": 0,
+        "planned": 11267,
+        "output": 3686400,
+        "mean_cost": 3212.517578125
+      },
+      "condition": {
+        "failures": 44076,
+        "abstain": 183523,
+        "deadlines": 1652,
+        "false_alarms": 0,
+        "planned": 33388,
+        "output": 3686400,
+        "mean_cost": 2632.5736328125013
+      },
+      "condition80": {
+        "failures": 44198,
+        "abstain": 183523,
+        "deadlines": 1618,
+        "false_alarms": 0,
+        "planned": 29952,
+        "output": 3686400,
+        "mean_cost": 2619.1074218750014
+      },
+      "condition82": {
+        "failures": 44454,
+        "abstain": 183523,
+        "deadlines": 1622,
+        "false_alarms": 0,
+        "planned": 28910,
+        "output": 3686400,
+        "mean_cost": 2626.9880859375
+      },
+      "rate": {
+        "failures": 43679,
+        "abstain": 183523,
+        "deadlines": 1499,
+        "false_alarms": 0,
+        "planned": 26589,
+        "output": 3686400,
+        "mean_cost": 2570.2276367187524
+      },
+      "exposure": {
+        "failures": 43668,
+        "abstain": 183523,
+        "deadlines": 1501,
+        "false_alarms": 0,
+        "planned": 26334,
+        "output": 3686400,
+        "mean_cost": 2568.178222656251
+      },
+      "matched": {
+        "failures": 43667,
+        "abstain": 183523,
+        "deadlines": 1494,
+        "false_alarms": 0,
+        "planned": 26272,
+        "output": 3686400,
+        "mean_cost": 2567.7638671875006
+      },
+      "neural": {
+        "failures": 43667,
+        "abstain": 183523,
+        "deadlines": 1494,
+        "false_alarms": 0,
+        "planned": 26284,
+        "output": 3686400,
+        "mean_cost": 2567.820410156251
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 512,
+        "mean": -644.69716796875,
+        "low": -653.3213664072999,
+        "high": -636.0729695302001,
+        "wins": 512,
+        "losses": 0,
+        "passes": true,
+        "failures": -13869,
+        "deadlines": -415,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 512,
+        "mean": -64.75322265625,
+        "low": -66.90889858828965,
+        "high": -62.59754672421035,
+        "wins": 512,
+        "losses": 0,
+        "passes": true,
+        "failures": -409,
+        "deadlines": -158,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 512,
+        "mean": -51.28701171875,
+        "low": -53.70722178103151,
+        "high": -48.866801656468496,
+        "wins": 510,
+        "losses": 2,
+        "passes": true,
+        "failures": -531,
+        "deadlines": -124,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 512,
+        "mean": -59.16767578125,
+        "low": -61.83370126307393,
+        "high": -56.50165029942607,
+        "wins": 511,
+        "losses": 1,
+        "passes": true,
+        "failures": -787,
+        "deadlines": -128,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 512,
+        "mean": -2.4072265625,
+        "low": -3.019839077409531,
+        "high": -1.794614047590469,
+        "wins": 341,
+        "losses": 151,
+        "passes": true,
+        "failures": -12,
+        "deadlines": -5,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 512,
+        "mean": -0.35781250000000003,
+        "low": -0.758527087561006,
+        "high": 0.042902087561005886,
+        "wins": 245,
+        "losses": 180,
+        "passes": false,
+        "failures": -1,
+        "deadlines": -7,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 512,
+        "mean": 0.05654296875,
+        "low": -0.14477853762191,
+        "high": 0.25786447512191,
+        "wins": 176,
+        "losses": 114,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false,
+    "sensitivity": {
+      "inspections": {
+        "neural_break_even": {
+          "fixed": null,
+          "condition": null,
+          "condition80": null,
+          "condition82": null,
+          "rate": null,
+          "exposure": null,
+          "matched": null
+        },
+        "crossings": [],
+        "rankings": [
+          {
+            "price": 0.0,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 0.025,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 0.05,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 0.1,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 0.2,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          }
+        ]
+      },
+      "planned": {
+        "neural_break_even": {
+          "fixed": null,
+          "condition": null,
+          "condition80": null,
+          "condition82": null,
+          "rate": null,
+          "exposure": null,
+          "matched": null
+        },
+        "crossings": [
+          {
+            "pair": [
+              "condition",
+              "condition82"
+            ],
+            "price": 1.361366681554099
+          },
+          {
+            "pair": [
+              "condition80",
+              "condition82"
+            ],
+            "price": 5.872264875239163
+          }
+        ],
+        "rankings": [
+          {
+            "price": 0,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition",
+              "condition82",
+              "fixed"
+            ]
+          },
+          {
+            "price": 1.0,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition",
+              "condition82",
+              "fixed"
+            ]
+          },
+          {
+            "price": 2,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 4,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 8,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition82",
+              "condition80",
+              "condition",
+              "fixed"
+            ]
+          }
+        ]
+      },
+      "failures": {
+        "neural_break_even": {
+          "fixed": null,
+          "condition": null,
+          "condition80": null,
+          "condition82": null,
+          "rate": null,
+          "exposure": null,
+          "matched": null
+        },
+        "crossings": [
+          {
+            "pair": [
+              "condition",
+              "condition80"
+            ],
+            "price": 76.51393442622913
+          },
+          {
+            "pair": [
+              "condition",
+              "condition82"
+            ],
+            "price": 27.56560846561044
+          },
+          {
+            "pair": [
+              "condition80",
+              "condition82"
+            ],
+            "price": 4.238671875003092
+          }
+        ],
+        "rankings": [
+          {
+            "price": 0,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition82",
+              "condition80",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 10.0,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 20,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 40,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition",
+              "condition82",
+              "fixed"
+            ]
+          },
+          {
+            "price": 80,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition",
+              "condition80",
+              "condition82",
+              "fixed"
+            ]
+          }
+        ]
+      },
+      "downtime": {
+        "neural_break_even": {
+          "fixed": null,
+          "condition": null,
+          "condition80": null,
+          "condition82": null,
+          "rate": null,
+          "exposure": null,
+          "matched": null
+        },
+        "crossings": [],
+        "rankings": [
+          {
+            "price": 0,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 0.5,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 1,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 2,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          },
+          {
+            "price": 4,
+            "low_to_high": [
+              "matched",
+              "neural",
+              "exposure",
+              "rate",
+              "condition80",
+              "condition82",
+              "condition",
+              "fixed"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "pump": {
+    "scores": {
+      "fixed": {
+        "failures": 3585,
+        "abstain": 0,
+        "deadlines": 4,
+        "false_alarms": 0,
+        "planned": 4552,
+        "output": 614400,
+        "mean_cost": 222.7265625
+      },
+      "condition": {
+        "failures": 3576,
+        "abstain": 30502,
+        "deadlines": 6,
+        "false_alarms": 0,
+        "planned": 6361,
+        "output": 614400,
+        "mean_cost": 237.42187499999994
+      },
+      "condition80": {
+        "failures": 3576,
+        "abstain": 30502,
+        "deadlines": 5,
+        "false_alarms": 0,
+        "planned": 5282,
+        "output": 614400,
+        "mean_cost": 231.09960937499997
+      },
+      "condition82": {
+        "failures": 3577,
+        "abstain": 30502,
+        "deadlines": 5,
+        "false_alarms": 0,
+        "planned": 5086,
+        "output": 614400,
+        "mean_cost": 230.00546875
+      },
+      "rate": {
+        "failures": 3576,
+        "abstain": 30502,
+        "deadlines": 4,
+        "false_alarms": 0,
+        "planned": 4571,
+        "output": 614400,
+        "mean_cost": 226.90800781249982
+      },
+      "exposure": {
+        "failures": 3576,
+        "abstain": 30502,
+        "deadlines": 4,
+        "false_alarms": 0,
+        "planned": 4570,
+        "output": 614400,
+        "mean_cost": 226.89531249999993
+      },
+      "matched": {
+        "failures": 3576,
+        "abstain": 30502,
+        "deadlines": 4,
+        "false_alarms": 0,
+        "planned": 4566,
+        "output": 614400,
+        "mean_cost": 226.8901367187501
+      },
+      "neural": {
+        "failures": 3576,
+        "abstain": 30502,
+        "deadlines": 4,
+        "false_alarms": 0,
+        "planned": 4567,
+        "output": 614400,
+        "mean_cost": 226.89345703125005
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 512,
+        "mean": 4.16689453125,
+        "low": 3.8788777424604426,
+        "high": 4.454911320039557,
+        "wins": 9,
+        "losses": 503,
+        "passes": false,
+        "failures": -9,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 512,
+        "mean": -10.52841796875,
+        "low": -10.830459216831981,
+        "high": -10.22637672066802,
+        "wins": 511,
+        "losses": 0,
+        "passes": true,
+        "failures": 0,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 512,
+        "mean": -4.20615234375,
+        "low": -4.449662390646077,
+        "high": -3.9626422968539234,
+        "wins": 447,
+        "losses": 0,
+        "passes": true,
+        "failures": 0,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 512,
+        "mean": -3.11201171875,
+        "low": -3.35093348067183,
+        "high": -2.87308995682817,
+        "wins": 385,
+        "losses": 4,
+        "passes": true,
+        "failures": -1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 512,
+        "mean": -0.01455078125,
+        "low": -0.04740544123753946,
+        "high": 0.018303878737539463,
+        "wins": 59,
+        "losses": 118,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 512,
+        "mean": -0.00185546875,
+        "low": -0.022425184305464824,
+        "high": 0.018714246805464827,
+        "wins": 46,
+        "losses": 147,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 512,
+        "mean": 0.0033203125,
+        "low": -0.008294432526490206,
+        "high": 0.014935057526490207,
+        "wins": 20,
+        "losses": 3,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "filter": {
+    "scores": {
+      "fixed": {
+        "failures": 14434,
+        "abstain": 0,
+        "deadlines": 512,
+        "false_alarms": 0,
+        "planned": 0,
+        "output": 614400,
+        "mean_cost": 789.359375
+      },
+      "condition": {
+        "failures": 7616,
+        "abstain": 30792,
+        "deadlines": 369,
+        "false_alarms": 0,
+        "planned": 8739,
+        "output": 614400,
+        "mean_cost": 472.1019531250001
+      },
+      "condition80": {
+        "failures": 7626,
+        "abstain": 30792,
+        "deadlines": 371,
+        "false_alarms": 0,
+        "planned": 8725,
+        "output": 614400,
+        "mean_cost": 472.5666992187501
+      },
+      "condition82": {
+        "failures": 7826,
+        "abstain": 30792,
+        "deadlines": 384,
+        "false_alarms": 0,
+        "planned": 8455,
+        "output": 614400,
+        "mean_cost": 481.9094726562501
+      },
+      "rate": {
+        "failures": 7248,
+        "abstain": 30792,
+        "deadlines": 288,
+        "false_alarms": 0,
+        "planned": 7814,
+        "output": 614400,
+        "mean_cost": 446.2125000000004
+      },
+      "exposure": {
+        "failures": 7236,
+        "abstain": 30792,
+        "deadlines": 292,
+        "false_alarms": 0,
+        "planned": 7847,
+        "output": 614400,
+        "mean_cost": 445.7552734374999
+      },
+      "matched": {
+        "failures": 7235,
+        "abstain": 30792,
+        "deadlines": 285,
+        "false_alarms": 0,
+        "planned": 7789,
+        "output": 614400,
+        "mean_cost": 445.34609375000025
+      },
+      "neural": {
+        "failures": 7236,
+        "abstain": 30792,
+        "deadlines": 285,
+        "false_alarms": 0,
+        "planned": 7780,
+        "output": 614400,
+        "mean_cost": 445.3435546875
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 512,
+        "mean": -344.0158203125,
+        "low": -348.13030024518207,
+        "high": -339.90134037981795,
+        "wins": 512,
+        "losses": 0,
+        "passes": true,
+        "failures": -7198,
+        "deadlines": -227,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 512,
+        "mean": -26.7583984375,
+        "low": -28.650415365454325,
+        "high": -24.866381509545672,
+        "wins": 509,
+        "losses": 3,
+        "passes": true,
+        "failures": -380,
+        "deadlines": -84,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 512,
+        "mean": -27.22314453125,
+        "low": -29.15605075292367,
+        "high": -25.29023830957633,
+        "wins": 509,
+        "losses": 3,
+        "passes": true,
+        "failures": -390,
+        "deadlines": -86,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 512,
+        "mean": -36.56591796875,
+        "low": -38.81515290560738,
+        "high": -34.31668303189262,
+        "wins": 511,
+        "losses": 1,
+        "passes": true,
+        "failures": -590,
+        "deadlines": -99,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 512,
+        "mean": -0.8689453125,
+        "low": -1.3654903705415085,
+        "high": -0.3724002544584915,
+        "wins": 263,
+        "losses": 156,
+        "passes": true,
+        "failures": -12,
+        "deadlines": -3,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 512,
+        "mean": -0.41171874999999997,
+        "low": -0.7949648539488323,
+        "high": -0.028472646051167616,
+        "wins": 265,
+        "losses": 112,
+        "passes": true,
+        "failures": 0,
+        "deadlines": -7,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 512,
+        "mean": -0.002539062499999997,
+        "low": -0.17151172425105218,
+        "high": 0.1664335992510522,
+        "wins": 76,
+        "losses": 40,
+        "passes": false,
+        "failures": 1,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": true
+  },
+  "chiller": {
+    "scores": {
+      "fixed": {
+        "failures": 13710,
+        "abstain": 0,
+        "deadlines": 512,
+        "false_alarms": 0,
+        "planned": 0,
+        "output": 614400,
+        "mean_cost": 749.765625
+      },
+      "condition": {
+        "failures": 10810,
+        "abstain": 30427,
+        "deadlines": 494,
+        "false_alarms": 0,
+        "planned": 4927,
+        "output": 614400,
+        "mean_cost": 624.3129882812495
+      },
+      "condition80": {
+        "failures": 10855,
+        "abstain": 30427,
+        "deadlines": 495,
+        "false_alarms": 0,
+        "planned": 3861,
+        "output": 614400,
+        "mean_cost": 620.5262695312496
+      },
+      "condition82": {
+        "failures": 10867,
+        "abstain": 30427,
+        "deadlines": 495,
+        "false_alarms": 0,
+        "planned": 3793,
+        "output": 614400,
+        "mean_cost": 620.7842773437496
+      },
+      "rate": {
+        "failures": 10795,
+        "abstain": 30427,
+        "deadlines": 486,
+        "false_alarms": 0,
+        "planned": 3267,
+        "output": 614400,
+        "mean_cost": 613.58486328125
+      },
+      "exposure": {
+        "failures": 10797,
+        "abstain": 30427,
+        "deadlines": 484,
+        "false_alarms": 0,
+        "planned": 3140,
+        "output": 614400,
+        "mean_cost": 612.9444335937501
+      },
+      "matched": {
+        "failures": 10797,
+        "abstain": 30427,
+        "deadlines": 484,
+        "false_alarms": 0,
+        "planned": 3140,
+        "output": 614400,
+        "mean_cost": 612.9444335937501
+      },
+      "neural": {
+        "failures": 10797,
+        "abstain": 30427,
+        "deadlines": 484,
+        "false_alarms": 0,
+        "planned": 3147,
+        "output": 614400,
+        "mean_cost": 612.98349609375
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 512,
+        "mean": -136.78212890625,
+        "low": -140.34120955859694,
+        "high": -133.22304825390304,
+        "wins": 512,
+        "losses": 0,
+        "passes": true,
+        "failures": -2913,
+        "deadlines": -28,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 512,
+        "mean": -11.3294921875,
+        "low": -11.88871551963467,
+        "high": -10.770268855365329,
+        "wins": 510,
+        "losses": 2,
+        "passes": true,
+        "failures": -13,
+        "deadlines": -10,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 512,
+        "mean": -7.5427734375,
+        "low": -8.307928698735779,
+        "high": -6.777618176264221,
+        "wins": 508,
+        "losses": 2,
+        "passes": true,
+        "failures": -58,
+        "deadlines": -11,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 512,
+        "mean": -7.80078125,
+        "low": -8.609689072568903,
+        "high": -6.991873427431097,
+        "wins": 506,
+        "losses": 2,
+        "passes": true,
+        "failures": -70,
+        "deadlines": -11,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 512,
+        "mean": -0.6013671875,
+        "low": -0.7855877157369051,
+        "high": -0.41714665926309474,
+        "wins": 261,
+        "losses": 136,
+        "passes": false,
+        "failures": 2,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 512,
+        "mean": 0.0390625,
+        "low": 0.008782956081516014,
+        "high": 0.06934204391848399,
+        "wins": 31,
+        "losses": 21,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 512,
+        "mean": 0.0390625,
+        "low": 0.008782956081516014,
+        "high": 0.06934204391848399,
+        "wins": 31,
+        "losses": 21,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "servo": {
+    "scores": {
+      "fixed": {
+        "failures": 3696,
+        "abstain": 0,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 228.515625
+      },
+      "condition": {
+        "failures": 3696,
+        "abstain": 30489,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 233.09873046874975
+      },
+      "condition80": {
+        "failures": 3696,
+        "abstain": 30489,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 233.09873046874975
+      },
+      "condition82": {
+        "failures": 3696,
+        "abstain": 30489,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 233.09873046874975
+      },
+      "rate": {
+        "failures": 3696,
+        "abstain": 30489,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 233.09873046874975
+      },
+      "exposure": {
+        "failures": 3696,
+        "abstain": 30489,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 233.09873046874975
+      },
+      "matched": {
+        "failures": 3696,
+        "abstain": 30489,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 233.09873046874975
+      },
+      "neural": {
+        "failures": 3696,
+        "abstain": 30489,
+        "deadlines": 2,
+        "false_alarms": 0,
+        "planned": 4504,
+        "output": 614400,
+        "mean_cost": 233.09873046874975
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 512,
+        "mean": 4.58310546875,
+        "low": 4.5725124038214915,
+        "high": 4.593698533678509,
+        "wins": 0,
+        "losses": 512,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "ups": {
+    "scores": {
+      "fixed": {
+        "failures": 8408,
+        "abstain": 0,
+        "deadlines": 367,
+        "false_alarms": 0,
+        "planned": 2211,
+        "output": 614400,
+        "mean_cost": 472.767578125
+      },
+      "condition": {
+        "failures": 7369,
+        "abstain": 31050,
+        "deadlines": 288,
+        "false_alarms": 0,
+        "planned": 4885,
+        "output": 614400,
+        "mean_cost": 436.0379882812499
+      },
+      "condition80": {
+        "failures": 7418,
+        "abstain": 31050,
+        "deadlines": 253,
+        "false_alarms": 0,
+        "planned": 3914,
+        "output": 614400,
+        "mean_cost": 433.025390625
+      },
+      "condition82": {
+        "failures": 7420,
+        "abstain": 31050,
+        "deadlines": 248,
+        "false_alarms": 0,
+        "planned": 3805,
+        "output": 614400,
+        "mean_cost": 432.49609374999994
+      },
+      "rate": {
+        "failures": 7367,
+        "abstain": 31050,
+        "deadlines": 233,
+        "false_alarms": 0,
+        "planned": 3454,
+        "output": 614400,
+        "mean_cost": 427.40322265624985
+      },
+      "exposure": {
+        "failures": 7367,
+        "abstain": 31050,
+        "deadlines": 233,
+        "false_alarms": 0,
+        "planned": 3358,
+        "output": 614400,
+        "mean_cost": 426.84853515624985
+      },
+      "matched": {
+        "failures": 7367,
+        "abstain": 31050,
+        "deadlines": 233,
+        "false_alarms": 0,
+        "planned": 3358,
+        "output": 614400,
+        "mean_cost": 426.84853515624985
+      },
+      "neural": {
+        "failures": 7366,
+        "abstain": 31050,
+        "deadlines": 233,
+        "false_alarms": 0,
+        "planned": 3362,
+        "output": 614400,
+        "mean_cost": 426.81953125000035
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 512,
+        "mean": -45.948046875,
+        "low": -48.75229479735706,
+        "high": -43.143798952642946,
+        "wins": 463,
+        "losses": 49,
+        "passes": true,
+        "failures": -1042,
+        "deadlines": -134,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 512,
+        "mean": -9.21845703125,
+        "low": -9.670688410539764,
+        "high": -8.766225651960237,
+        "wins": 506,
+        "losses": 4,
+        "passes": true,
+        "failures": -3,
+        "deadlines": -55,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 512,
+        "mean": -6.205859375,
+        "low": -6.972436924920217,
+        "high": -5.439281825079783,
+        "wins": 496,
+        "losses": 9,
+        "passes": true,
+        "failures": -52,
+        "deadlines": -20,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 512,
+        "mean": -5.6765625,
+        "low": -6.442709438789318,
+        "high": -4.910415561210683,
+        "wins": 495,
+        "losses": 10,
+        "passes": true,
+        "failures": -54,
+        "deadlines": -15,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 512,
+        "mean": -0.58369140625,
+        "low": -0.8658122322539492,
+        "high": -0.30157058024605093,
+        "wins": 232,
+        "losses": 174,
+        "passes": true,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 512,
+        "mean": -0.029003906250000003,
+        "low": -0.12858898458989967,
+        "high": 0.07058117208989967,
+        "wins": 40,
+        "losses": 53,
+        "passes": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 512,
+        "mean": -0.029003906250000003,
+        "low": -0.12858898458989967,
+        "high": 0.07058117208989967,
+        "wins": 40,
+        "losses": 53,
+        "passes": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "sensor": {
+    "scores": {
+      "fixed": {
+        "failures": 13703,
+        "abstain": 0,
+        "deadlines": 512,
+        "false_alarms": 0,
+        "planned": 0,
+        "output": 614400,
+        "mean_cost": 749.3828125
+      },
+      "condition": {
+        "failures": 11009,
+        "abstain": 30263,
+        "deadlines": 493,
+        "false_alarms": 0,
+        "planned": 3972,
+        "output": 614400,
+        "mean_cost": 629.6000976562497
+      },
+      "condition80": {
+        "failures": 11027,
+        "abstain": 30263,
+        "deadlines": 492,
+        "false_alarms": 0,
+        "planned": 3666,
+        "output": 614400,
+        "mean_cost": 628.7907226562497
+      },
+      "condition82": {
+        "failures": 11068,
+        "abstain": 30263,
+        "deadlines": 488,
+        "false_alarms": 0,
+        "planned": 3267,
+        "output": 614400,
+        "mean_cost": 628.6940429687498
+      },
+      "rate": {
+        "failures": 10997,
+        "abstain": 30263,
+        "deadlines": 486,
+        "false_alarms": 0,
+        "planned": 2979,
+        "output": 614400,
+        "mean_cost": 623.0203124999989
+      },
+      "exposure": {
+        "failures": 10996,
+        "abstain": 30263,
+        "deadlines": 486,
+        "false_alarms": 0,
+        "planned": 2915,
+        "output": 614400,
+        "mean_cost": 622.6359374999997
+      },
+      "matched": {
+        "failures": 10996,
+        "abstain": 30263,
+        "deadlines": 486,
+        "false_alarms": 0,
+        "planned": 2915,
+        "output": 614400,
+        "mean_cost": 622.6359374999997
+      },
+      "neural": {
+        "failures": 10996,
+        "abstain": 30263,
+        "deadlines": 486,
+        "false_alarms": 0,
+        "planned": 2924,
+        "output": 614400,
+        "mean_cost": 622.6816406249997
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 512,
+        "mean": -126.701171875,
+        "low": -130.41858924791848,
+        "high": -122.98375450208151,
+        "wins": 510,
+        "losses": 2,
+        "passes": true,
+        "failures": -2707,
+        "deadlines": -26,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 512,
+        "mean": -6.91845703125,
+        "low": -7.393108861581408,
+        "high": -6.443805200918592,
+        "wins": 501,
+        "losses": 3,
+        "passes": true,
+        "failures": -13,
+        "deadlines": -7,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 512,
+        "mean": -6.10908203125,
+        "low": -6.70997361928265,
+        "high": -5.50819044321735,
+        "wins": 486,
+        "losses": 8,
+        "passes": true,
+        "failures": -31,
+        "deadlines": -6,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 512,
+        "mean": -6.01240234375,
+        "low": -6.834013509841272,
+        "high": -5.190791177658728,
+        "wins": 458,
+        "losses": 16,
+        "passes": true,
+        "failures": -72,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 512,
+        "mean": -0.338671875,
+        "low": -0.46967415766284903,
+        "high": -0.20766959233715096,
+        "wins": 156,
+        "losses": 245,
+        "passes": true,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 512,
+        "mean": 0.045703125,
+        "low": 0.00793795456050829,
+        "high": 0.0834682954394917,
+        "wins": 85,
+        "losses": 43,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 512,
+        "mean": 0.045703125,
+        "low": 0.00793795456050829,
+        "high": 0.0834682954394917,
+        "wins": 85,
+        "losses": 43,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "square_0": {
+    "scores": {
+      "fixed": {
+        "failures": 8322,
+        "abstain": 0,
+        "deadlines": 298,
+        "false_alarms": 0,
+        "planned": 574,
+        "output": 460800,
+        "mean_cost": 3667.78125
+      },
+      "condition": {
+        "failures": 5573,
+        "abstain": 23092,
+        "deadlines": 211,
+        "false_alarms": 0,
+        "planned": 4527,
+        "output": 460800,
+        "mean_cost": 2676.8492187500005
+      },
+      "condition80": {
+        "failures": 5884,
+        "abstain": 23092,
+        "deadlines": 229,
+        "false_alarms": 0,
+        "planned": 3690,
+        "output": 460800,
+        "mean_cost": 2773.51328125
+      },
+      "condition82": {
+        "failures": 6166,
+        "abstain": 23092,
+        "deadlines": 241,
+        "false_alarms": 0,
+        "planned": 3168,
+        "output": 460800,
+        "mean_cost": 2872.2578124999995
+      },
+      "rate": {
+        "failures": 6226,
+        "abstain": 23092,
+        "deadlines": 239,
+        "false_alarms": 0,
+        "planned": 2894,
+        "output": 460800,
+        "mean_cost": 2884.8046874999986
+      },
+      "exposure": {
+        "failures": 5568,
+        "abstain": 23092,
+        "deadlines": 200,
+        "false_alarms": 0,
+        "planned": 3574,
+        "output": 460800,
+        "mean_cost": 2628.975000000001
+      },
+      "matched": {
+        "failures": 5568,
+        "abstain": 23092,
+        "deadlines": 200,
+        "false_alarms": 0,
+        "planned": 3551,
+        "output": 460800,
+        "mean_cost": 2627.8968750000013
+      },
+      "neural": {
+        "failures": 5573,
+        "abstain": 23092,
+        "deadlines": 199,
+        "false_alarms": 0,
+        "planned": 3543,
+        "output": 460800,
+        "mean_cost": 2629.713281250001
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -1038.06796875,
+        "low": -1071.3246159532728,
+        "high": -1004.8113215467274,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -2749,
+        "deadlines": -99,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -47.1359375,
+        "low": -54.842975566931585,
+        "high": -39.42889943306841,
+        "wins": 58,
+        "losses": 6,
+        "passes": true,
+        "failures": 0,
+        "deadlines": -12,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -143.8,
+        "low": -157.0268321459257,
+        "high": -130.5731678540743,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -311,
+        "deadlines": -30,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -242.54453125,
+        "low": -256.616915328698,
+        "high": -228.47214717130203,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -593,
+        "deadlines": -42,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -255.09140625,
+        "low": -272.7409095953297,
+        "high": -237.44190290467031,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -653,
+        "deadlines": -40,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": 0.7382812499999999,
+        "low": -3.5199135350007245,
+        "high": 4.9964760350007245,
+        "wins": 39,
+        "losses": 20,
+        "passes": false,
+        "failures": 5,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": 1.8164062499999998,
+        "low": -2.4250266256592043,
+        "high": 6.057839125659204,
+        "wins": 28,
+        "losses": 26,
+        "passes": false,
+        "failures": 5,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "high_0": {
+    "scores": {
+      "fixed": {
+        "failures": 9218,
+        "abstain": 0,
+        "deadlines": 321,
+        "false_alarms": 0,
+        "planned": 574,
+        "output": 460800,
+        "mean_cost": 4059.78125
+      },
+      "condition": {
+        "failures": 5573,
+        "abstain": 23092,
+        "deadlines": 224,
+        "false_alarms": 0,
+        "planned": 5788,
+        "output": 460800,
+        "mean_cost": 2735.9640624999997
+      },
+      "condition80": {
+        "failures": 5718,
+        "abstain": 23092,
+        "deadlines": 223,
+        "false_alarms": 0,
+        "planned": 4557,
+        "output": 460800,
+        "mean_cost": 2741.65703125
+      },
+      "condition82": {
+        "failures": 5718,
+        "abstain": 23092,
+        "deadlines": 223,
+        "false_alarms": 0,
+        "planned": 4557,
+        "output": 460800,
+        "mean_cost": 2741.65703125
+      },
+      "rate": {
+        "failures": 5536,
+        "abstain": 23092,
+        "deadlines": 208,
+        "false_alarms": 0,
+        "planned": 4545,
+        "output": 460800,
+        "mean_cost": 2660.1171875
+      },
+      "exposure": {
+        "failures": 5644,
+        "abstain": 23092,
+        "deadlines": 215,
+        "false_alarms": 0,
+        "planned": 4375,
+        "output": 460800,
+        "mean_cost": 2699.278125000001
+      },
+      "matched": {
+        "failures": 5655,
+        "abstain": 23092,
+        "deadlines": 215,
+        "false_alarms": 0,
+        "planned": 4341,
+        "output": 460800,
+        "mean_cost": 2702.4593750000004
+      },
+      "neural": {
+        "failures": 5634,
+        "abstain": 23092,
+        "deadlines": 214,
+        "false_alarms": 0,
+        "planned": 4361,
+        "output": 460800,
+        "mean_cost": 2694.2203125000005
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -1365.5609375,
+        "low": -1400.9160589717108,
+        "high": -1330.205816028289,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -3584,
+        "deadlines": -107,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -41.74375,
+        "low": -51.43024091641243,
+        "high": -32.05725908358757,
+        "wins": 56,
+        "losses": 8,
+        "passes": false,
+        "failures": 61,
+        "deadlines": -10,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -47.43671875,
+        "low": -61.21437714581466,
+        "high": -33.659060354185335,
+        "wins": 52,
+        "losses": 12,
+        "passes": true,
+        "failures": -84,
+        "deadlines": -9,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -47.43671875,
+        "low": -61.21437714581466,
+        "high": -33.659060354185335,
+        "wins": 52,
+        "losses": 12,
+        "passes": true,
+        "failures": -84,
+        "deadlines": -9,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": 34.103125,
+        "low": 25.969716041169644,
+        "high": 42.23653395883035,
+        "wins": 16,
+        "losses": 48,
+        "passes": false,
+        "failures": 98,
+        "deadlines": 6,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -5.0578125,
+        "low": -10.260759509739461,
+        "high": 0.14513450973946096,
+        "wins": 40,
+        "losses": 19,
+        "passes": false,
+        "failures": -10,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": -8.2390625,
+        "low": -12.27150593964279,
+        "high": -4.206619060357209,
+        "wins": 33,
+        "losses": 13,
+        "passes": true,
+        "failures": -21,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "cycling_0": {
+    "scores": {
+      "fixed": {
+        "failures": 9384,
+        "abstain": 0,
+        "deadlines": 320,
+        "false_alarms": 0,
+        "planned": 574,
+        "output": 460800,
+        "mean_cost": 4132.40625
+      },
+      "condition": {
+        "failures": 5621,
+        "abstain": 23092,
+        "deadlines": 218,
+        "false_alarms": 0,
+        "planned": 6048,
+        "output": 460800,
+        "mean_cost": 2769.1460937499983
+      },
+      "condition80": {
+        "failures": 6205,
+        "abstain": 23092,
+        "deadlines": 235,
+        "false_alarms": 0,
+        "planned": 4473,
+        "output": 460800,
+        "mean_cost": 2950.56484375
+      },
+      "condition82": {
+        "failures": 6408,
+        "abstain": 23092,
+        "deadlines": 237,
+        "false_alarms": 0,
+        "planned": 4133,
+        "output": 460800,
+        "mean_cost": 3023.3484375000003
+      },
+      "rate": {
+        "failures": 6424,
+        "abstain": 23092,
+        "deadlines": 235,
+        "false_alarms": 0,
+        "planned": 3859,
+        "output": 460800,
+        "mean_cost": 3016.4789062500004
+      },
+      "exposure": {
+        "failures": 8676,
+        "abstain": 23092,
+        "deadlines": 297,
+        "false_alarms": 0,
+        "planned": 1329,
+        "output": 460800,
+        "mean_cost": 3883.2734374999995
+      },
+      "matched": {
+        "failures": 8747,
+        "abstain": 23092,
+        "deadlines": 305,
+        "false_alarms": 0,
+        "planned": 1246,
+        "output": 460800,
+        "mean_cost": 3910.43671875
+      },
+      "neural": {
+        "failures": 8747,
+        "abstain": 23092,
+        "deadlines": 305,
+        "false_alarms": 0,
+        "planned": 1246,
+        "output": 460800,
+        "mean_cost": 3910.43671875
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -221.96953125,
+        "low": -240.37949130042034,
+        "high": -203.55957119957964,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -637,
+        "deadlines": -15,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": 1141.290625,
+        "low": 1108.7325971375528,
+        "high": 1173.8486528624474,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 3126,
+        "deadlines": 87,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": 959.871875,
+        "low": 926.7563867139509,
+        "high": 992.9873632860492,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 2542,
+        "deadlines": 70,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": 887.08828125,
+        "low": 854.3614852039585,
+        "high": 919.8150772960415,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 2339,
+        "deadlines": 68,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": 893.9578125,
+        "low": 862.098471799341,
+        "high": 925.817153200659,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 2323,
+        "deadlines": 70,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": 27.16328125,
+        "low": 19.961312358960623,
+        "high": 34.36525014103938,
+        "wins": 7,
+        "losses": 40,
+        "passes": false,
+        "failures": 71,
+        "deadlines": 8,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "nonlinear_0": {
+    "scores": {
+      "fixed": {
+        "failures": 9145,
+        "abstain": 0,
+        "deadlines": 318,
+        "false_alarms": 0,
+        "planned": 574,
+        "output": 460800,
+        "mean_cost": 4027.84375
+      },
+      "condition": {
+        "failures": 5696,
+        "abstain": 23092,
+        "deadlines": 220,
+        "false_alarms": 0,
+        "planned": 5040,
+        "output": 460800,
+        "mean_cost": 2754.66953125
+      },
+      "condition80": {
+        "failures": 7211,
+        "abstain": 23092,
+        "deadlines": 233,
+        "false_alarms": 0,
+        "planned": 2847,
+        "output": 460800,
+        "mean_cost": 3313.8460937500013
+      },
+      "condition82": {
+        "failures": 7469,
+        "abstain": 23092,
+        "deadlines": 236,
+        "false_alarms": 0,
+        "planned": 2517,
+        "output": 460800,
+        "mean_cost": 3411.1460937499996
+      },
+      "rate": {
+        "failures": 8264,
+        "abstain": 23092,
+        "deadlines": 287,
+        "false_alarms": 0,
+        "planned": 1486,
+        "output": 460800,
+        "mean_cost": 3710.0195312500005
+      },
+      "exposure": {
+        "failures": 8968,
+        "abstain": 23092,
+        "deadlines": 313,
+        "false_alarms": 0,
+        "planned": 757,
+        "output": 460800,
+        "mean_cost": 3983.7984374999996
+      },
+      "matched": {
+        "failures": 8985,
+        "abstain": 23092,
+        "deadlines": 315,
+        "false_alarms": 0,
+        "planned": 738,
+        "output": 460800,
+        "mean_cost": 3990.34140625
+      },
+      "neural": {
+        "failures": 8985,
+        "abstain": 23092,
+        "deadlines": 315,
+        "false_alarms": 0,
+        "planned": 738,
+        "output": 460800,
+        "mean_cost": 3990.34140625
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -37.50234375,
+        "low": -45.78565193040353,
+        "high": -29.219035569596475,
+        "wins": 61,
+        "losses": 3,
+        "passes": true,
+        "failures": -160,
+        "deadlines": -3,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": 1235.671875,
+        "low": 1199.1074602333367,
+        "high": 1272.2362897666633,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 3289,
+        "deadlines": 95,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": 676.4953125,
+        "low": 649.3623928327526,
+        "high": 703.6282321672473,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 1774,
+        "deadlines": 82,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": 579.1953125,
+        "low": 557.5737511908919,
+        "high": 600.8168738091081,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 1516,
+        "deadlines": 79,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": 280.321875,
+        "low": 262.95944980698334,
+        "high": 297.6843001930166,
+        "wins": 0,
+        "losses": 64,
+        "passes": false,
+        "failures": 721,
+        "deadlines": 28,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": 6.54296875,
+        "low": 2.501944522335937,
+        "high": 10.583992977664064,
+        "wins": 1,
+        "losses": 13,
+        "passes": false,
+        "failures": 17,
+        "deadlines": 2,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "noise_1": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5577,
+        "abstain": 23092,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 4210,
+        "output": 460800,
+        "mean_cost": 2663.7429687500003
+      },
+      "condition80": {
+        "failures": 5619,
+        "abstain": 23092,
+        "deadlines": 206,
+        "false_alarms": 0,
+        "planned": 3704,
+        "output": 460800,
+        "mean_cost": 2658.3890624999995
+      },
+      "condition82": {
+        "failures": 5712,
+        "abstain": 23092,
+        "deadlines": 211,
+        "false_alarms": 0,
+        "planned": 3503,
+        "output": 460800,
+        "mean_cost": 2689.599218750001
+      },
+      "rate": {
+        "failures": 5605,
+        "abstain": 23092,
+        "deadlines": 194,
+        "false_alarms": 0,
+        "planned": 3254,
+        "output": 460800,
+        "mean_cost": 2630.42578125
+      },
+      "exposure": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3315,
+        "output": 460800,
+        "mean_cost": 2593.911718749999
+      },
+      "matched": {
+        "failures": 5513,
+        "abstain": 23092,
+        "deadlines": 186,
+        "false_alarms": 0,
+        "planned": 3307,
+        "output": 460800,
+        "mean_cost": 2592.668749999999
+      },
+      "neural": {
+        "failures": 5513,
+        "abstain": 23092,
+        "deadlines": 186,
+        "false_alarms": 0,
+        "planned": 3312,
+        "output": 460800,
+        "mean_cost": 2592.88671875
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -652.22265625,
+        "low": -680.3913307219669,
+        "high": -624.0539817780331,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1753,
+        "deadlines": -52,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -70.85625,
+        "low": -77.82418641035744,
+        "high": -63.888313589642564,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -64,
+        "deadlines": -23,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -65.50234375,
+        "low": -74.69459904417555,
+        "high": -56.310088455824435,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -106,
+        "deadlines": -20,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -96.7125,
+        "low": -108.5963967569594,
+        "high": -84.82860324304062,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -199,
+        "deadlines": -25,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -37.5390625,
+        "low": -44.86880547314586,
+        "high": -30.20931952685414,
+        "wins": 59,
+        "losses": 3,
+        "passes": true,
+        "failures": -92,
+        "deadlines": -8,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -1.025,
+        "low": -2.155885124028675,
+        "high": 0.10588512402867534,
+        "wins": 29,
+        "losses": 22,
+        "passes": false,
+        "failures": -2,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": 0.21796875,
+        "low": -0.026223581794174944,
+        "high": 0.4621610817941749,
+        "wins": 23,
+        "losses": 17,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "noise_2": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5570,
+        "abstain": 23092,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 4299,
+        "output": 460800,
+        "mean_cost": 2664.8546874999997
+      },
+      "condition80": {
+        "failures": 5752,
+        "abstain": 23092,
+        "deadlines": 211,
+        "false_alarms": 0,
+        "planned": 3500,
+        "output": 460800,
+        "mean_cost": 2706.9398437500004
+      },
+      "condition82": {
+        "failures": 5904,
+        "abstain": 23092,
+        "deadlines": 214,
+        "false_alarms": 0,
+        "planned": 3253,
+        "output": 460800,
+        "mean_cost": 2761.7867187500005
+      },
+      "rate": {
+        "failures": 5874,
+        "abstain": 23092,
+        "deadlines": 215,
+        "false_alarms": 0,
+        "planned": 3023,
+        "output": 460800,
+        "mean_cost": 2737.28359375
+      },
+      "exposure": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 189,
+        "false_alarms": 0,
+        "planned": 3338,
+        "output": 460800,
+        "mean_cost": 2594.9695312499994
+      },
+      "matched": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3331,
+        "output": 460800,
+        "mean_cost": 2594.6359374999993
+      },
+      "neural": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3330,
+        "output": 460800,
+        "mean_cost": 2594.5718750000005
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -650.5375,
+        "low": -678.5667961357478,
+        "high": -622.5082038642522,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1751,
+        "deadlines": -50,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -70.2828125,
+        "low": -76.9033038756948,
+        "high": -63.662321124305215,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -55,
+        "deadlines": -21,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -112.36796875,
+        "low": -125.35938700080884,
+        "high": -99.37655049919117,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -237,
+        "deadlines": -23,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -167.21484375,
+        "low": -182.72295799491118,
+        "high": -151.70672950508882,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -389,
+        "deadlines": -26,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -142.71171875,
+        "low": -159.00702075559641,
+        "high": -126.41641674440355,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -359,
+        "deadlines": -27,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -0.39765625000000004,
+        "low": -1.6199561264435534,
+        "high": 0.8246436264435533,
+        "wins": 32,
+        "losses": 20,
+        "passes": false,
+        "failures": 0,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": -0.06406250000000004,
+        "low": -1.1944800062672247,
+        "high": 1.0663550062672245,
+        "wins": 25,
+        "losses": 17,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "bias_1": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5571,
+        "abstain": 23092,
+        "deadlines": 210,
+        "false_alarms": 0,
+        "planned": 4438,
+        "output": 460800,
+        "mean_cost": 2671.806249999999
+      },
+      "condition80": {
+        "failures": 5586,
+        "abstain": 23092,
+        "deadlines": 206,
+        "false_alarms": 0,
+        "planned": 3833,
+        "output": 460800,
+        "mean_cost": 2650.0070312499997
+      },
+      "condition82": {
+        "failures": 5589,
+        "abstain": 23092,
+        "deadlines": 205,
+        "false_alarms": 0,
+        "planned": 3793,
+        "output": 460800,
+        "mean_cost": 2649.4453124999995
+      },
+      "rate": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 191,
+        "false_alarms": 0,
+        "planned": 3488,
+        "output": 460800,
+        "mean_cost": 2601.9242187500004
+      },
+      "exposure": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3403,
+        "output": 460800,
+        "mean_cost": 2597.92421875
+      },
+      "matched": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3386,
+        "output": 460800,
+        "mean_cost": 2597.133593749998
+      },
+      "neural": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3388,
+        "output": 460800,
+        "mean_cost": 2597.231249999999
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -647.878125,
+        "low": -676.1092747142254,
+        "high": -619.6469752857745,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1751,
+        "deadlines": -50,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -74.575,
+        "low": -81.24572708038909,
+        "high": -67.90427291961092,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -56,
+        "deadlines": -22,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -52.77578125,
+        "low": -60.32400123635927,
+        "high": -45.22756126364073,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -71,
+        "deadlines": -18,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -52.2140625,
+        "low": -59.538592936434455,
+        "high": -44.88953206356554,
+        "wins": 63,
+        "losses": 0,
+        "passes": true,
+        "failures": -74,
+        "deadlines": -17,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -4.69296875,
+        "low": -6.633391196183467,
+        "high": -2.7525463038165334,
+        "wins": 57,
+        "losses": 7,
+        "passes": true,
+        "failures": 0,
+        "deadlines": -3,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -0.69296875,
+        "low": -1.810234051381912,
+        "high": 0.4242965513819118,
+        "wins": 32,
+        "losses": 26,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": 0.09765625,
+        "low": -1.0366053219232907,
+        "high": 1.2319178219232907,
+        "wins": 21,
+        "losses": 25,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "bias_2": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5530,
+        "abstain": 23092,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 4930,
+        "output": 460800,
+        "mean_cost": 2676.9546875
+      },
+      "condition80": {
+        "failures": 5579,
+        "abstain": 23092,
+        "deadlines": 208,
+        "false_alarms": 0,
+        "planned": 3929,
+        "output": 460800,
+        "mean_cost": 2651.4460937499994
+      },
+      "condition82": {
+        "failures": 5584,
+        "abstain": 23092,
+        "deadlines": 207,
+        "false_alarms": 0,
+        "planned": 3856,
+        "output": 460800,
+        "mean_cost": 2650.2101562499997
+      },
+      "rate": {
+        "failures": 5513,
+        "abstain": 23092,
+        "deadlines": 195,
+        "false_alarms": 0,
+        "planned": 3659,
+        "output": 460800,
+        "mean_cost": 2609.0125000000003
+      },
+      "exposure": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 191,
+        "false_alarms": 0,
+        "planned": 3522,
+        "output": 460800,
+        "mean_cost": 2603.676562500001
+      },
+      "matched": {
+        "failures": 5516,
+        "abstain": 23092,
+        "deadlines": 191,
+        "false_alarms": 0,
+        "planned": 3500,
+        "output": 460800,
+        "mean_cost": 2603.0890625
+      },
+      "neural": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 191,
+        "false_alarms": 0,
+        "planned": 3499,
+        "output": 460800,
+        "mean_cost": 2602.5750000000003
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -642.534375,
+        "low": -670.4941838078622,
+        "high": -614.5745661921377,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1751,
+        "deadlines": -47,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -74.3796875,
+        "low": -79.09936979301567,
+        "high": -69.66000520698434,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -15,
+        "deadlines": -18,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -48.87109375,
+        "low": -55.96939162161716,
+        "high": -41.77279587838284,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -64,
+        "deadlines": -17,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -47.63515625,
+        "low": -54.86289005713695,
+        "high": -40.40742244286305,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -69,
+        "deadlines": -16,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -6.4375,
+        "low": -8.177203095157521,
+        "high": -4.697796904842479,
+        "wins": 58,
+        "losses": 5,
+        "passes": false,
+        "failures": 2,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -1.1015625,
+        "low": -2.2521347210377067,
+        "high": 0.04900972103770651,
+        "wins": 39,
+        "losses": 18,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": -0.5140625,
+        "low": -1.3192977451096897,
+        "high": 0.2911727451096898,
+        "wins": 31,
+        "losses": 10,
+        "passes": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "drift_1": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5564,
+        "abstain": 23092,
+        "deadlines": 211,
+        "false_alarms": 0,
+        "planned": 4508,
+        "output": 460800,
+        "mean_cost": 2672.0312499999995
+      },
+      "condition80": {
+        "failures": 5585,
+        "abstain": 23092,
+        "deadlines": 206,
+        "false_alarms": 0,
+        "planned": 3848,
+        "output": 460800,
+        "mean_cost": 2650.27421875
+      },
+      "condition82": {
+        "failures": 5594,
+        "abstain": 23092,
+        "deadlines": 205,
+        "false_alarms": 0,
+        "planned": 3780,
+        "output": 460800,
+        "mean_cost": 2651.021875
+      },
+      "rate": {
+        "failures": 5513,
+        "abstain": 23092,
+        "deadlines": 191,
+        "false_alarms": 0,
+        "planned": 3503,
+        "output": 460800,
+        "mean_cost": 2601.7648437499997
+      },
+      "exposure": {
+        "failures": 5514,
+        "abstain": 23092,
+        "deadlines": 189,
+        "false_alarms": 0,
+        "planned": 3404,
+        "output": 460800,
+        "mean_cost": 2597.6007812499993
+      },
+      "matched": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3392,
+        "output": 460800,
+        "mean_cost": 2597.4554687500004
+      },
+      "neural": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 188,
+        "false_alarms": 0,
+        "planned": 3394,
+        "output": 460800,
+        "mean_cost": 2597.5414062500004
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -647.56796875,
+        "low": -675.7802326680649,
+        "high": -619.3557048319351,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1751,
+        "deadlines": -50,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -74.48984375,
+        "low": -80.83666355575475,
+        "high": -68.14302394424526,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -49,
+        "deadlines": -23,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -52.7328125,
+        "low": -60.219976058170566,
+        "high": -45.24564894182944,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -70,
+        "deadlines": -18,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -53.48046875,
+        "low": -60.7204214618721,
+        "high": -46.2405160381279,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -79,
+        "deadlines": -17,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -4.2234375,
+        "low": -5.96768476626969,
+        "high": -2.4791902337303107,
+        "wins": 56,
+        "losses": 6,
+        "passes": false,
+        "failures": 2,
+        "deadlines": -3,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -0.05937500000000002,
+        "low": -0.9412788029598586,
+        "high": 0.8225288029598584,
+        "wins": 34,
+        "losses": 23,
+        "passes": false,
+        "failures": 1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": 0.0859375,
+        "low": -0.1447086297409793,
+        "high": 0.3165836297409793,
+        "wins": 23,
+        "losses": 17,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "drift_2": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5548,
+        "abstain": 23092,
+        "deadlines": 211,
+        "false_alarms": 0,
+        "planned": 4882,
+        "output": 460800,
+        "mean_cost": 2682.571874999999
+      },
+      "condition80": {
+        "failures": 5583,
+        "abstain": 23092,
+        "deadlines": 208,
+        "false_alarms": 0,
+        "planned": 3984,
+        "output": 460800,
+        "mean_cost": 2655.7726562499997
+      },
+      "condition82": {
+        "failures": 5584,
+        "abstain": 23092,
+        "deadlines": 206,
+        "false_alarms": 0,
+        "planned": 3903,
+        "output": 460800,
+        "mean_cost": 2652.4132812499997
+      },
+      "rate": {
+        "failures": 5514,
+        "abstain": 23092,
+        "deadlines": 196,
+        "false_alarms": 0,
+        "planned": 3693,
+        "output": 460800,
+        "mean_cost": 2610.9187500000003
+      },
+      "exposure": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 193,
+        "false_alarms": 0,
+        "planned": 3551,
+        "output": 460800,
+        "mean_cost": 2605.05390625
+      },
+      "matched": {
+        "failures": 5515,
+        "abstain": 23092,
+        "deadlines": 192,
+        "false_alarms": 0,
+        "planned": 3536,
+        "output": 460800,
+        "mean_cost": 2604.339062500001
+      },
+      "neural": {
+        "failures": 5514,
+        "abstain": 23092,
+        "deadlines": 192,
+        "false_alarms": 0,
+        "planned": 3534,
+        "output": 460800,
+        "mean_cost": 2603.80234375
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -641.30703125,
+        "low": -669.5960521258033,
+        "high": -613.0180103741967,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1752,
+        "deadlines": -46,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -78.76953125,
+        "low": -84.78122204803131,
+        "high": -72.75784045196869,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -34,
+        "deadlines": -19,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -51.9703125,
+        "low": -59.26273277876555,
+        "high": -44.677892221234444,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -69,
+        "deadlines": -16,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -48.6109375,
+        "low": -55.854393074781115,
+        "high": -41.36748192521888,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -70,
+        "deadlines": -14,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -7.11640625,
+        "low": -9.072128230851218,
+        "high": -5.160684269148781,
+        "wins": 55,
+        "losses": 8,
+        "passes": true,
+        "failures": 0,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -1.2515625,
+        "low": -2.1092814824767663,
+        "high": -0.39384351752323354,
+        "wins": 40,
+        "losses": 19,
+        "passes": true,
+        "failures": -1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": -0.53671875,
+        "low": -1.354487574534627,
+        "high": 0.28105007453462694,
+        "wins": 24,
+        "losses": 19,
+        "passes": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": true
+  },
+  "burst_1": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5648,
+        "abstain": 52327,
+        "deadlines": 210,
+        "false_alarms": 0,
+        "planned": 4064,
+        "output": 460800,
+        "mean_cost": 2686.171093750001
+      },
+      "condition80": {
+        "failures": 5687,
+        "abstain": 52327,
+        "deadlines": 207,
+        "false_alarms": 0,
+        "planned": 3620,
+        "output": 460800,
+        "mean_cost": 2682.41328125
+      },
+      "condition82": {
+        "failures": 5724,
+        "abstain": 52327,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 3494,
+        "output": 460800,
+        "mean_cost": 2692.68515625
+      },
+      "rate": {
+        "failures": 5609,
+        "abstain": 52327,
+        "deadlines": 196,
+        "false_alarms": 0,
+        "planned": 3242,
+        "output": 460800,
+        "mean_cost": 2629.9109375
+      },
+      "exposure": {
+        "failures": 5612,
+        "abstain": 52327,
+        "deadlines": 197,
+        "false_alarms": 0,
+        "planned": 3204,
+        "output": 460800,
+        "mean_cost": 2629.464062500001
+      },
+      "matched": {
+        "failures": 5612,
+        "abstain": 52327,
+        "deadlines": 195,
+        "false_alarms": 0,
+        "planned": 3193,
+        "output": 460800,
+        "mean_cost": 2628.9460937500003
+      },
+      "neural": {
+        "failures": 5608,
+        "abstain": 52327,
+        "deadlines": 195,
+        "false_alarms": 0,
+        "planned": 3198,
+        "output": 460800,
+        "mean_cost": 2627.4187500000007
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -617.690625,
+        "low": -644.2869852973499,
+        "high": -591.09426470265,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1658,
+        "deadlines": -43,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -58.75234375,
+        "low": -69.72637148807961,
+        "high": -47.77831601192039,
+        "wins": 61,
+        "losses": 3,
+        "passes": true,
+        "failures": -40,
+        "deadlines": -15,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -54.99453125,
+        "low": -66.14128149482585,
+        "high": -43.847781005174156,
+        "wins": 57,
+        "losses": 6,
+        "passes": true,
+        "failures": -79,
+        "deadlines": -12,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -65.26640625,
+        "low": -76.94126769790091,
+        "high": -53.591544802099094,
+        "wins": 58,
+        "losses": 6,
+        "passes": true,
+        "failures": -116,
+        "deadlines": -14,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": -2.4921875,
+        "low": -7.3121535063058065,
+        "high": 2.3277785063058065,
+        "wins": 39,
+        "losses": 25,
+        "passes": false,
+        "failures": -1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -2.0453125,
+        "low": -5.120235514693204,
+        "high": 1.0296105146932035,
+        "wins": 36,
+        "losses": 18,
+        "passes": false,
+        "failures": -4,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": -1.52734375,
+        "low": -3.0538427248327897,
+        "high": -0.0008447751672104875,
+        "wins": 28,
+        "losses": 12,
+        "passes": true,
+        "failures": -4,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "burst_2": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5735,
+        "abstain": 81499,
+        "deadlines": 215,
+        "false_alarms": 0,
+        "planned": 3910,
+        "output": 460800,
+        "mean_cost": 2715.2554687500005
+      },
+      "condition80": {
+        "failures": 5777,
+        "abstain": 81499,
+        "deadlines": 212,
+        "false_alarms": 0,
+        "planned": 3478,
+        "output": 460800,
+        "mean_cost": 2713.3796875000007
+      },
+      "condition82": {
+        "failures": 5812,
+        "abstain": 81499,
+        "deadlines": 212,
+        "false_alarms": 0,
+        "planned": 3364,
+        "output": 460800,
+        "mean_cost": 2723.3375
+      },
+      "rate": {
+        "failures": 5769,
+        "abstain": 81499,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 3072,
+        "output": 460800,
+        "mean_cost": 2690.2132812499995
+      },
+      "exposure": {
+        "failures": 5780,
+        "abstain": 81499,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 3024,
+        "output": 460800,
+        "mean_cost": 2692.8023437500005
+      },
+      "matched": {
+        "failures": 5782,
+        "abstain": 81499,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 3014,
+        "output": 460800,
+        "mean_cost": 2693.2039062500003
+      },
+      "neural": {
+        "failures": 5782,
+        "abstain": 81499,
+        "deadlines": 209,
+        "false_alarms": 0,
+        "planned": 3015,
+        "output": 460800,
+        "mean_cost": 2693.2390625000007
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -551.8703125,
+        "low": -574.7410229389886,
+        "high": -528.9996020610113,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1484,
+        "deadlines": -29,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -22.01640625,
+        "low": -37.77291068834811,
+        "high": -6.259901811651888,
+        "wins": 42,
+        "losses": 22,
+        "passes": false,
+        "failures": 47,
+        "deadlines": -6,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -20.140625,
+        "low": -34.82679828894274,
+        "high": -5.454451711057262,
+        "wins": 43,
+        "losses": 21,
+        "passes": false,
+        "failures": 5,
+        "deadlines": -3,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -30.0984375,
+        "low": -44.47844267198474,
+        "high": -15.71843232801526,
+        "wins": 46,
+        "losses": 18,
+        "passes": true,
+        "failures": -30,
+        "deadlines": -3,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": 3.02578125,
+        "low": -1.3371975180040967,
+        "high": 7.388760018004097,
+        "wins": 35,
+        "losses": 26,
+        "passes": false,
+        "failures": 13,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": 0.43671875,
+        "low": -2.4823924821392103,
+        "high": 3.35582998213921,
+        "wins": 28,
+        "losses": 29,
+        "passes": false,
+        "failures": 2,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": 0.03515625000000003,
+        "low": -1.0791994559690807,
+        "high": 1.1495119559690807,
+        "wins": 19,
+        "losses": 13,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "combined_1": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5572,
+        "abstain": 52327,
+        "deadlines": 210,
+        "false_alarms": 0,
+        "planned": 4781,
+        "output": 460800,
+        "mean_cost": 2686.5632812500003
+      },
+      "condition80": {
+        "failures": 5661,
+        "abstain": 52327,
+        "deadlines": 208,
+        "false_alarms": 0,
+        "planned": 3839,
+        "output": 460800,
+        "mean_cost": 2681.3093750000007
+      },
+      "condition82": {
+        "failures": 5666,
+        "abstain": 52327,
+        "deadlines": 207,
+        "false_alarms": 0,
+        "planned": 3756,
+        "output": 460800,
+        "mean_cost": 2679.6031250000005
+      },
+      "rate": {
+        "failures": 5540,
+        "abstain": 52327,
+        "deadlines": 199,
+        "false_alarms": 0,
+        "planned": 3660,
+        "output": 460800,
+        "mean_cost": 2619.09453125
+      },
+      "exposure": {
+        "failures": 5578,
+        "abstain": 52327,
+        "deadlines": 196,
+        "false_alarms": 0,
+        "planned": 3451,
+        "output": 460800,
+        "mean_cost": 2626.153125
+      },
+      "matched": {
+        "failures": 5578,
+        "abstain": 52327,
+        "deadlines": 195,
+        "false_alarms": 0,
+        "planned": 3439,
+        "output": 460800,
+        "mean_cost": 2625.562500000001
+      },
+      "neural": {
+        "failures": 5577,
+        "abstain": 52327,
+        "deadlines": 195,
+        "false_alarms": 0,
+        "planned": 3438,
+        "output": 460800,
+        "mean_cost": 2625.0664062500005
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -620.04296875,
+        "low": -646.7729538242929,
+        "high": -593.3129836757071,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1689,
+        "deadlines": -43,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -61.496875,
+        "low": -68.99784389990222,
+        "high": -53.99590610009779,
+        "wins": 61,
+        "losses": 3,
+        "passes": false,
+        "failures": 5,
+        "deadlines": -15,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -56.24296875,
+        "low": -66.31847526616963,
+        "high": -46.16746223383037,
+        "wins": 60,
+        "losses": 4,
+        "passes": true,
+        "failures": -84,
+        "deadlines": -13,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -54.53671875,
+        "low": -64.69708970120513,
+        "high": -44.37634779879486,
+        "wins": 58,
+        "losses": 6,
+        "passes": true,
+        "failures": -89,
+        "deadlines": -12,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": 5.971875,
+        "low": 0.3168224040509857,
+        "high": 11.626927595949013,
+        "wins": 29,
+        "losses": 35,
+        "passes": false,
+        "failures": 37,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -1.08671875,
+        "low": -4.043439443072341,
+        "high": 1.8700019430723407,
+        "wins": 37,
+        "losses": 21,
+        "passes": false,
+        "failures": -1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": -0.49609375,
+        "low": -1.9266014629279684,
+        "high": 0.9344139629279684,
+        "wins": 20,
+        "losses": 22,
+        "passes": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "combined_2": {
+    "scores": {
+      "fixed": {
+        "failures": 7266,
+        "abstain": 0,
+        "deadlines": 238,
+        "false_alarms": 0,
+        "planned": 1413,
+        "output": 460800,
+        "mean_cost": 3245.109375
+      },
+      "condition": {
+        "failures": 5577,
+        "abstain": 81499,
+        "deadlines": 212,
+        "false_alarms": 51,
+        "planned": 5260,
+        "output": 460800,
+        "mean_cost": 2709.4546875
+      },
+      "condition80": {
+        "failures": 5688,
+        "abstain": 81499,
+        "deadlines": 217,
+        "false_alarms": 0,
+        "planned": 4230,
+        "output": 460800,
+        "mean_cost": 2709.7015625
+      },
+      "condition82": {
+        "failures": 5706,
+        "abstain": 81499,
+        "deadlines": 217,
+        "false_alarms": 0,
+        "planned": 4050,
+        "output": 460800,
+        "mean_cost": 2709.1335937500007
+      },
+      "rate": {
+        "failures": 5578,
+        "abstain": 81499,
+        "deadlines": 204,
+        "false_alarms": 5,
+        "planned": 4088,
+        "output": 460800,
+        "mean_cost": 2653.7218750000006
+      },
+      "exposure": {
+        "failures": 5645,
+        "abstain": 81499,
+        "deadlines": 204,
+        "false_alarms": 0,
+        "planned": 3689,
+        "output": 460800,
+        "mean_cost": 2665.0132812499996
+      },
+      "matched": {
+        "failures": 5645,
+        "abstain": 81499,
+        "deadlines": 204,
+        "false_alarms": 0,
+        "planned": 3674,
+        "output": 460800,
+        "mean_cost": 2664.32421875
+      },
+      "neural": {
+        "failures": 5645,
+        "abstain": 81499,
+        "deadlines": 204,
+        "false_alarms": 0,
+        "planned": 3672,
+        "output": 460800,
+        "mean_cost": 2664.2234375
+      }
+    },
+    "neural_minus": {
+      "fixed": {
+        "pairs": 64,
+        "mean": -580.8859375,
+        "low": -607.6138593650219,
+        "high": -554.158015634978,
+        "wins": 64,
+        "losses": 0,
+        "passes": true,
+        "failures": -1621,
+        "deadlines": -34,
+        "false_alarms": 0
+      },
+      "condition": {
+        "pairs": 64,
+        "mean": -45.23125,
+        "low": -54.44492452864415,
+        "high": -36.017575471355855,
+        "wins": 59,
+        "losses": 5,
+        "passes": false,
+        "failures": 68,
+        "deadlines": -8,
+        "false_alarms": -51
+      },
+      "condition80": {
+        "pairs": 64,
+        "mean": -45.478125,
+        "low": -57.55733555553141,
+        "high": -33.39891444446859,
+        "wins": 50,
+        "losses": 14,
+        "passes": true,
+        "failures": -43,
+        "deadlines": -13,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "pairs": 64,
+        "mean": -44.91015625,
+        "low": -58.577039774517914,
+        "high": -31.243272725482086,
+        "wins": 50,
+        "losses": 14,
+        "passes": true,
+        "failures": -61,
+        "deadlines": -13,
+        "false_alarms": 0
+      },
+      "rate": {
+        "pairs": 64,
+        "mean": 10.5015625,
+        "low": 1.6066716188925287,
+        "high": 19.39645338110747,
+        "wins": 30,
+        "losses": 34,
+        "passes": false,
+        "failures": 67,
+        "deadlines": 0,
+        "false_alarms": -5
+      },
+      "exposure": {
+        "pairs": 64,
+        "mean": -0.7898437500000001,
+        "low": -4.112834559482612,
+        "high": 2.5331470594826113,
+        "wins": 34,
+        "losses": 27,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "pairs": 64,
+        "mean": -0.10078125,
+        "low": -1.2390720878129833,
+        "high": 1.0375095878129832,
+        "wins": 31,
+        "losses": 21,
+        "passes": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passes": false
+  },
+  "step_0": {
+    "scores": {
+      "neural": {
+        "failures": 7223,
+        "abstain": 23114,
+        "deadlines": 263,
+        "false_alarms": 0,
+        "planned": 2383,
+        "output": 460800,
+        "mean_cost": 3297.191406250001,
+        "post_mae": 0.17274107048255802,
+        "recovered": 0,
+        "no_recovery": 384,
+        "mean_recovery": null
+      },
+      "adaptive": {
+        "failures": 7202,
+        "abstain": 23114,
+        "deadlines": 263,
+        "false_alarms": 0,
+        "planned": 2407,
+        "output": 460800,
+        "mean_cost": 3289.1156249999995,
+        "post_mae": 0.08881500493801972,
+        "recovered": 101,
+        "no_recovery": 283,
+        "mean_recovery": 226.76237623762376
+      }
+    },
+    "adaptive_minus_frozen": {
+      "pairs": 64,
+      "mean": -8.07578125,
+      "low": -11.993569168416307,
+      "high": -4.157993331583693,
+      "wins": 34,
+      "losses": 22,
+      "passes": true,
+      "failures": -21,
+      "deadlines": 0,
+      "false_alarms": 0
+    }
+  },
+  "ramp_0": {
+    "scores": {
+      "neural": {
+        "failures": 7845,
+        "abstain": 23114,
+        "deadlines": 287,
+        "false_alarms": 0,
+        "planned": 1993,
+        "output": 460800,
+        "mean_cost": 3550.9374999999995,
+        "post_mae": 0.17798950113652115,
+        "recovered": 0,
+        "no_recovery": 384,
+        "mean_recovery": null
+      },
+      "adaptive": {
+        "failures": 7784,
+        "abstain": 23114,
+        "deadlines": 287,
+        "false_alarms": 0,
+        "planned": 2062,
+        "output": 460800,
+        "mean_cost": 3527.470312499999,
+        "post_mae": 0.0882158222558429,
+        "recovered": 92,
+        "no_recovery": 292,
+        "mean_recovery": 255.1086956521739
+      }
+    },
+    "adaptive_minus_frozen": {
+      "pairs": 64,
+      "mean": -23.4671875,
+      "low": -30.643234935079104,
+      "high": -16.2911400649209,
+      "wins": 44,
+      "losses": 13,
+      "passes": true,
+      "failures": -61,
+      "deadlines": 0,
+      "false_alarms": 0
+    }
+  }
+}

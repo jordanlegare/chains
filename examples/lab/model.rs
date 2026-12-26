@@ -7,12 +7,24 @@ const WIDTH: usize = 4;
 type Window = [[f64; 3]; 2];
 type State = [f64; WIDTH];
 // Each stage shares input weights, recurrent weights, bias and readout.
-#[derive(Clone, PartialEq, Debug)]
-struct Chain {
+#[derive(Clone, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
+pub(super) struct Chain {
     weights: [[f64; 3 + WIDTH + 2]; WIDTH],
     width: usize,
 }
 impl Chain {
+    pub(super) fn valid_width(&self) -> bool {
+        (1..=WIDTH).contains(&self.width)
+    }
+    pub(super) fn residual(samples: &[(Window, f64)]) -> Self {
+        let mut net = Self::new(555);
+        net.width = WIDTH;
+        net.fit(samples);
+        net
+    }
+    pub(super) fn correction(&self, x: Window) -> f64 {
+        ((self.forward(x).0 - 0.5) / 8.).clamp(-0.03, 0.03)
+    }
     fn new(seed: u64) -> Self {
         let mut rng = ChaCha12Rng::seed_from_u64(seed);
         Self {

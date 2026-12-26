@@ -124,11 +124,31 @@ All policies share the same workloads, 96-batch service limit and cost accountin
 
 The exposure policy passed the synthetic gate. Against the strongest rate-only comparator, it cost less on 325 of 512 seeds and saved **0.086%** on average. It recorded 219 fewer planned stops, 18 fewer failures, four fewer deadline violations and the same false alarm count across all trials. Replacing the estimator with rate alone at identical thresholds also increased cost. This result applies to the new regression model in this simulator. The advantage is small and could disappear under different costs, sensor errors or workloads. The live learner and defaults remain unchanged.
 
+### Neural maintenance and industrial replay (M12–M21)
+
+Read the [study results and limits](reports/cycle/README.md) and [evaluation protocol](reports/cycle/protocol.md). The opt-in neural policy uses a two-step vector chain to correct exposure regression. The original 512-pair comparison missed the target against exposure. A separate 2,048-pair replication with unchanged weights and thresholds passed all four tuned comparisons at equal output. Mean neural cost was 0.44 synthetic units lower than exposure, with a paired 95% interval from −0.61 to −0.26. **At matched thresholds the neural advantage remains unproven.** Performance regressed under unfamiliar cycling and nonlinear wear.
+
+The reports include sample-level CSVs, price sensitivity, missing telemetry, calibrated intervals, remaining life, changing wear rates and disk restart tests through 100,000 assets. The 100,000-asset limit requires an explicit profile and sufficient logical memory. The default stays at 1,024.
+
+Reproduce the lab locally with Rust and Python 3 using the repository root. The following Linux commands keep new files under `target/`. Compare fresh CSVs with the decompressed files under `reports/cycle/`. The Python summary command reads the archived CSVs and regenerates their JSON summaries.
+
+```sh
+cargo build --release --locked --example lab
+target/release/examples/lab freeze > target/frozen.json
+target/release/examples/lab study target/frozen.json > target/trials.csv
+target/release/examples/lab replicate target/frozen.json > target/replicate.csv
+target/release/examples/lab forecast target/frozen.json > target/forecast.json
+target/release/examples/lab sustained > target/sustained.json
+python3 scripts/study_report.py
+```
+
+For independent historical replay, download the original [UCI MetroPT-3 archive](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset). The [replay script](scripts/metro_replay.py) verifies its checksum. Run `python3 scripts/metro_replay.py target/metro.zip > target/metro.json`. The [historical report](reports/cycle/metro.json) includes prior input timestamps, reconstructed forecast times, incomplete days, reported maintenance dates, calibration and warning lead. The duty-based baseline alarmed on 48 of 50 scored later days. One reported failure onset was eligible. No field efficacy follows from that replay.
+
 ### Other lab measurements
 
 **One-step forecasts.** A separate two-step recurrent network uses previous demand, noisy response and service age to predict the next observed wear label. Each family uses 12,000 steps from seed 42 with a chronological 40/20/20/20 split for training, width selection, calibration and testing. Windows cannot cross splits. Missing inputs or labels exclude a window. Widths 1–4 use the same initialization seed and 30 epochs each. A candidate needs a validation mean absolute error improvement above 0.001 to replace the incumbent.
 
-All six selected models beat width one on this single holdout. The nominal 90% absolute-residual intervals covered **80.5% to 94.1%** of held-out labels. Four families missed 90%. The lab counts abstentions whenever the interval contains 0.70. Serial dependence and sparse inspection labels limit interpretation. The vector model remains experimental and separate from the policy trials.
+All six selected models beat width one on this single holdout. The nominal 90% absolute-residual intervals covered **80.5% to 94.1%** of held-out labels. Four families missed 90%. The lab counts abstentions whenever the interval contains 0.70. Serial dependence and sparse inspection labels limit interpretation. The original forecast study remains separate from the later M12 policy evaluation.
 
 **Scale.** The [local measurements](reports/scale.json) cover 16, 128, 1,024 and 4,096 motors with 12 updates each. Throughput includes event construction. The p95 timer covers the kernel call. RSS is a Linux process sample before checkpoint serialization and may be unavailable elsewhere. Checkpoint size counts compact JSON bytes.
 
@@ -136,9 +156,17 @@ All six selected models beat width one on this single holdout. The nominal 90% a
 
 Supply a CSV with the exact header `asset,unix_seconds,unit,speed,wear`. Use increasing whole UTC hours per motor, nonnegative speed in `rpm` or `rad/s`, and optional wear in [0,1]. Replay converts speed to rpm, rejects malformed observations, counts missing hours and unlabeled rows, and emits an in-memory checkpoint as JSON. Keep this output private if the input contains site data.
 
+For minute compressor telemetry run `cargo run --release --locked --example lab -- compressor compressor.jsonl`. Supply one complete frame per UTC minute per asset, in increasing timestamp order. For example,
+
+```json
+{"asset":"air-1","unix_seconds":1735689600,"pressure":9.2,"pressure_unit":"bar","temperature":65,"temperature_unit":"degC","current":2450,"current_unit":"mA"}
+```
+
+Absolute pressure supports Pa, kPa and bar. Temperature supports degC, degF and K. RMS current supports A and mA. The read-only adapter feeds hourly means in kPa, °C and A to the existing kernel, counts partial hours and interior gaps, and rejects reversed or duplicate minutes. Empty hours are skipped. No wear label is inferred. This adapter is separate from the retrospective MetroPT script.
+
 The audit accepts `asset,record_id,forecast_utc,outcome_utc,risk,failed`. Give each record a unique ID, UTC epoch seconds exactly 24 hours apart, a probability in [0,1] and `true` or `false` for failure during that window. Supply ordered, non-overlapping windows per asset, including non-failures. The audit reports Brier score and five equal-width calibration bins. Empty bins are null.
 
-**Real-world release remains blocked.** No independent service records were available. The audit cannot verify that forecasts were recorded before outcomes or that records cover every eligible period. It always returns `release: false`. Retain the existing schedule and human review. Independent plant validation and prospective risk calibration remain necessary.
+**Real-world release remains blocked.** The public MetroPT-3 replay has incomplete service records and only one eligible later failure onset. The audit cannot verify that forecasts were recorded before outcomes or that records cover every eligible period. It always returns `release: false`. Retain the existing schedule and human review. Independent plant validation and prospective risk calibration remain necessary.
 
 ## What the kernel can do today
 
@@ -397,7 +425,7 @@ An empty `{}` profile uses the following defaults. Rejecting unknown configurati
 | `observe_every` | 1 | Positive integer interval for exposing synthetic wear labels, starting at hour 0 |
 | `budget_kib` | 16384 | Estimated fleet storage allowance from 1 to 1,048,576 KiB |
 | `reserve_mib` | 64 | Available memory to leave free from 0 to 1,048,576 MiB |
-| `max_assets` | 1024 | Fleet size from 1 to 65,536, including configured assets |
+| `max_assets` | 1024 | Fleet size from 1 to 100,000, including configured assets |
 | `max_inputs` | 256 | Admitted signals per asset from 1 to 4,096 |
 | `growth` | shared defaults | [Learning settings](#how-neurons-grow-and-retire) for independent per-asset models |
 

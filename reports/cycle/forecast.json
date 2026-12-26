@@ -1,0 +1,284 @@
+[
+  {
+    "abstentions": 147,
+    "calibration": 5840,
+    "chronological": {
+      "abstentions": 146,
+      "calibration": 5872,
+      "coverage": 0.9099542140071223,
+      "fit": 5848,
+      "measured_due": 54,
+      "test": 5897,
+      "width": 0.038349242517374815,
+      "withheld": 92
+    },
+    "conservative": {
+      "abstentions": 121,
+      "calibration": 5879,
+      "coverage": 0.9168225888756592,
+      "fit": 5904,
+      "measured_due": 34,
+      "test": 5879,
+      "width": 0.03921454212694564,
+      "withheld": 87
+    },
+    "coverage": 0.9082755119309528,
+    "evaluation": 5909,
+    "family": "pump",
+    "remaining_life": {
+      "end_censored": 63,
+      "failures": 506,
+      "failures_without_forecasts": 88,
+      "neural": {
+        "mae_batches": 29.000037632549006,
+        "mean_lead_batches": 6.157894736842105,
+        "warned_failures": 19,
+        "warnings_on_censored_cycles": 488
+      },
+      "paired_forecasts_on_failed_cycles": 15365,
+      "preventive_censored": 542,
+      "rate": {
+        "mae_batches": 29.33955393179678,
+        "mean_lead_batches": 7.523809523809524,
+        "warned_failures": 21,
+        "warnings_on_censored_cycles": 517
+      }
+    },
+    "width": 0.03887844081228109
+  },
+  {
+    "abstentions": 0,
+    "calibration": 5008,
+    "chronological": {
+      "abstentions": 0,
+      "calibration": 5003,
+      "coverage": 0.8985507246376812,
+      "fit": 4994,
+      "measured_due": 0,
+      "test": 5037,
+      "width": 0.03635610652211452,
+      "withheld": 0
+    },
+    "conservative": {
+      "abstentions": 0,
+      "calibration": 4998,
+      "coverage": 0.9215647339158062,
+      "fit": 5047,
+      "measured_due": 0,
+      "test": 5036,
+      "width": 0.037448632777321356,
+      "withheld": 0
+    },
+    "coverage": 0.9115115115115116,
+    "evaluation": 4995,
+    "family": "filter",
+    "remaining_life": {
+      "end_censored": 63,
+      "failures": 1843,
+      "failures_without_forecasts": 299,
+      "neural": {
+        "mae_batches": 5.040768046085697,
+        "mean_lead_batches": 11.884761904761906,
+        "warned_failures": 1050,
+        "warnings_on_censored_cycles": 7
+      },
+      "paired_forecasts_on_failed_cycles": 51196,
+      "preventive_censored": 0,
+      "rate": {
+        "mae_batches": 5.403161074112375,
+        "mean_lead_batches": 12.423295454545455,
+        "warned_failures": 1056,
+        "warnings_on_censored_cycles": 7
+      }
+    },
+    "width": 0.03668198204443396
+  },
+  {
+    "abstentions": 88,
+    "calibration": 5379,
+    "chronological": {
+      "abstentions": 98,
+      "calibration": 5392,
+      "coverage": 0.9009661835748792,
+      "fit": 5407,
+      "measured_due": 76,
+      "test": 5382,
+      "width": 0.038676835454833525,
+      "withheld": 22
+    },
+    "conservative": {
+      "abstentions": 97,
+      "calibration": 5371,
+      "coverage": 0.93026706231454,
+      "fit": 5393,
+      "measured_due": 68,
+      "test": 5392,
+      "width": 0.04043586598708715,
+      "withheld": 29
+    },
+    "coverage": 0.9071058475203553,
+    "evaluation": 5404,
+    "family": "chiller",
+    "remaining_life": {
+      "end_censored": 63,
+      "failures": 1752,
+      "failures_without_forecasts": 381,
+      "neural": {
+        "mae_batches": 16.206845573115874,
+        "mean_lead_batches": 10.842696629213483,
+        "warned_failures": 445,
+        "warnings_on_censored_cycles": 7
+      },
+      "paired_forecasts_on_failed_cycles": 52473,
+      "preventive_censored": 0,
+      "rate": {
+        "mae_batches": 17.24699579577483,
+        "mean_lead_batches": 11.040632054176072,
+        "warned_failures": 443,
+        "warnings_on_censored_cycles": 7
+      }
+    },
+    "width": 0.03844001716312226
+  },
+  {
+    "abstentions": 0,
+    "calibration": 5871,
+    "chronological": {
+      "abstentions": 0,
+      "calibration": 5904,
+      "coverage": 0.9097859327217125,
+      "fit": 5871,
+      "measured_due": 0,
+      "test": 5886,
+      "width": 0.03921826685895963,
+      "withheld": 0
+    },
+    "conservative": {
+      "abstentions": 0,
+      "calibration": 5859,
+      "coverage": 0.9213081246806336,
+      "fit": 5886,
+      "measured_due": 0,
+      "test": 5871,
+      "width": 0.040004374796841935,
+      "withheld": 0
+    },
+    "coverage": 0.9042099880688598,
+    "evaluation": 5867,
+    "family": "servo",
+    "remaining_life": {
+      "end_censored": 64,
+      "failures": 449,
+      "failures_without_forecasts": 74,
+      "neural": {
+        "mae_batches": 61.18009694296132,
+        "mean_lead_batches": null,
+        "warned_failures": 0,
+        "warnings_on_censored_cycles": 0
+      },
+      "paired_forecasts_on_failed_cycles": 14150,
+      "preventive_censored": 559,
+      "rate": {
+        "mae_batches": 60.40870857905448,
+        "mean_lead_batches": null,
+        "warned_failures": 0,
+        "warnings_on_censored_cycles": 0
+      }
+    },
+    "width": 0.03875287286539986
+  },
+  {
+    "abstentions": 148,
+    "calibration": 5591,
+    "chronological": {
+      "abstentions": 159,
+      "calibration": 5636,
+      "coverage": 0.9065620542082738,
+      "fit": 5599,
+      "measured_due": 84,
+      "test": 5608,
+      "width": 0.0419431835744134,
+      "withheld": 75
+    },
+    "conservative": {
+      "abstentions": 152,
+      "calibration": 5624,
+      "coverage": 0.9238316089903674,
+      "fit": 5576,
+      "measured_due": 68,
+      "test": 5606,
+      "width": 0.04484864399416422,
+      "withheld": 84
+    },
+    "coverage": 0.9128652886671419,
+    "evaluation": 5612,
+    "family": "ups",
+    "remaining_life": {
+      "end_censored": 63,
+      "failures": 1009,
+      "failures_without_forecasts": 181,
+      "neural": {
+        "mae_batches": 25.963344851264633,
+        "mean_lead_batches": 9.316091954022989,
+        "warned_failures": 174,
+        "warnings_on_censored_cycles": 285
+      },
+      "paired_forecasts_on_failed_cycles": 33596,
+      "preventive_censored": 285,
+      "rate": {
+        "mae_batches": 26.53997804340961,
+        "mean_lead_batches": 10.0,
+        "warned_failures": 177,
+        "warnings_on_censored_cycles": 274
+      }
+    },
+    "width": 0.04239822166090934
+  },
+  {
+    "abstentions": 285,
+    "calibration": 5411,
+    "chronological": {
+      "abstentions": 295,
+      "calibration": 5438,
+      "coverage": 0.9184351356338808,
+      "fit": 5403,
+      "measured_due": 165,
+      "test": 5419,
+      "width": 0.039024989491449114,
+      "withheld": 130
+    },
+    "conservative": {
+      "abstentions": 312,
+      "calibration": 5398,
+      "coverage": 0.913380022115739,
+      "fit": 5374,
+      "measured_due": 189,
+      "test": 5426,
+      "width": 0.03906638214311328,
+      "withheld": 123
+    },
+    "coverage": 0.9120473022912047,
+    "evaluation": 5412,
+    "family": "sensor",
+    "remaining_life": {
+      "end_censored": 62,
+      "failures": 1703,
+      "failures_without_forecasts": 373,
+      "neural": {
+        "mae_batches": 18.3246662938908,
+        "mean_lead_batches": 10.460240963855421,
+        "warned_failures": 415,
+        "warnings_on_censored_cycles": 4
+      },
+      "paired_forecasts_on_failed_cycles": 52942,
+      "preventive_censored": 0,
+      "rate": {
+        "mae_batches": 19.528228912390965,
+        "mean_lead_batches": 10.142857142857142,
+        "warned_failures": 413,
+        "warnings_on_censored_cycles": 4
+      }
+    },
+    "width": 0.03831225540226901
+  }
+]
