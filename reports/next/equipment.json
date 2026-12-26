@@ -1,0 +1,80 @@
+[
+  {
+    "bounds": [
+      0.0,
+      20.0
+    ],
+    "family": "pump",
+    "max_error_128": 0.0013805092929295437,
+    "max_error_16": 0.011742909157270831,
+    "response_proxy": {
+      "equipment_mae": 2.500866580728639,
+      "hour_pairs": 10931.0,
+      "persistence_mae": 1.4022962217546378,
+      "shared_mae": 2.0023779913169535
+    },
+    "unit": "rpm",
+    "wear_validation": "pending"
+  },
+  {
+    "bounds": [
+      0.0,
+      500.0
+    ],
+    "family": "filter",
+    "max_error_128": 0.0005843361494509425,
+    "max_error_16": 0.005375961396167056,
+    "unit": "kPa",
+    "wear_validation": "pending"
+  },
+  {
+    "bounds": [
+      20.0,
+      100.0
+    ],
+    "family": "chiller",
+    "max_error_128": 0.0002843933914608021,
+    "max_error_16": 0.0024217556662474715,
+    "response_proxy": {
+      "equipment_mae": 2.4948100902590644,
+      "hour_pairs": 1730.0,
+      "persistence_mae": 0.7272683044119173,
+      "shared_mae": 1.5590737575006952
+    },
+    "unit": "degC",
+    "wear_validation": "pending"
+  },
+  {
+    "bounds": [
+      0.0,
+      2.0
+    ],
+    "family": "servo",
+    "max_error_128": 0.0028033814617673958,
+    "max_error_16": 0.02512943718733096,
+    "unit": "m",
+    "wear_validation": "pending"
+  },
+  {
+    "bounds": [
+      0.0,
+      48.0
+    ],
+    "family": "ups",
+    "max_error_128": 0.0009263423095962064,
+    "max_error_16": 0.007177369261603284,
+    "unit": "V",
+    "wear_validation": "pending"
+  },
+  {
+    "bounds": [
+      4.0,
+      20.0
+    ],
+    "family": "sensor",
+    "max_error_128": 0.0013914769314783415,
+    "max_error_16": 0.011561942348691234,
+    "unit": "mA",
+    "wear_validation": "pending"
+  }
+]

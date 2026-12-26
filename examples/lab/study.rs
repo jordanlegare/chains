@@ -1,4 +1,5 @@
 //! Frozen neural residuals on the original exposure regression.
+pub mod next;
 use super::*;
 use model::Chain;
 use serde::{Deserialize, Serialize};

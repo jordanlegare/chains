@@ -4,7 +4,7 @@ mod discovery;
 mod simulation;
 use crate::{
     adaptive::{Growth, Layer},
-    checkpoint::{pipeline, Replies, Store},
+    checkpoint::{pipeline, Record, Replies, Store},
 };
 use anyhow::{ensure, Context, Result};
 use discovery::Discovery;
@@ -602,6 +602,35 @@ impl FleetKernel {
             .inner
             .update(serde_json::from_value(event)?, available_bytes)?
             .output())
+    }
+
+    /// Stream the version-one record without materializing the asset tree as JSON values.
+    /// The caller owns buffering, flushing and atomic file replacement.
+    pub fn write_checkpoint(&self, writer: impl Write) -> Result<()> {
+        serde_json::to_writer(
+            writer,
+            &Record {
+                version: 1,
+                profile: json!({"fleet_v1": &self.inner.c}),
+                state: &self.inner.assets,
+            },
+        )?;
+        Ok(())
+    }
+
+    /// Read a version-one record directly into typed fleet state.
+    pub fn read_checkpoint(profile: &str, reader: impl Read) -> Result<Self> {
+        let record: Record<Map<Arc<Asset>>> = serde_json::from_reader(reader)?;
+        let config: Config = serde_yaml::from_str(profile)?;
+        ensure!(
+            record.version == 1 && record.profile == json!({"fleet_v1": &config}),
+            "Checkpoint version or equipment profile mismatch"
+        );
+        let mut controls = catalog()?;
+        add_custom_controls(&config, &mut controls)?;
+        Ok(Self {
+            inner: Fleet::new(config, controls, Some(record.state))?,
+        })
     }
 
     /// Capture the versioned live checkpoint representation, without filesystem IO.

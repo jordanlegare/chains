@@ -1,0 +1,238 @@
+{
+  "splits": {
+    "T09": {
+      "eligible_days": 0,
+      "exclusions": {
+        "missing_inputs": 210
+      },
+      "reported_incidents": 1,
+      "service_entries": 0,
+      "eligible_incidents": 0
+    },
+    "T11": {
+      "eligible_days": 198,
+      "exclusions": {
+        "prior_day_service": 8,
+        "incomplete_outcome": 1,
+        "missing_inputs": 3
+      },
+      "reported_incidents": 1,
+      "service_entries": 9,
+      "eligible_incidents": 1
+    },
+    "T01": {
+      "eligible_days": 141,
+      "exclusions": {
+        "prior_day_service": 12
+      },
+      "reported_incidents": 1,
+      "service_entries": 17,
+      "eligible_incidents": 1
+    },
+    "T06": {
+      "eligible_days": 137,
+      "exclusions": {
+        "prior_day_service": 16
+      },
+      "reported_incidents": 2,
+      "service_entries": 24,
+      "eligible_incidents": 2
+    },
+    "T07": {
+      "eligible_days": 134,
+      "exclusions": {
+        "prior_day_service": 16,
+        "incomplete_outcome": 1,
+        "missing_inputs": 2
+      },
+      "reported_incidents": 3,
+      "service_entries": 20,
+      "eligible_incidents": 2
+    },
+    "metro": {
+      "eligible_days": 38,
+      "exclusions": {
+        "missing_inputs": 43,
+        "incomplete_outcome": 11
+      },
+      "reported_incidents": 2,
+      "service_entries": 2,
+      "eligible_incidents": 1
+    }
+  },
+  "edp_quality": {
+    "duplicate": 24
+  },
+  "fit_days": 198,
+  "release": false,
+  "edp": {
+    "duty": {
+      "threshold": 1.0,
+      "bins": [
+        {
+          "n": 276,
+          "risk": 0.01680672268907563,
+          "observed": 0.014492753623188406
+        },
+        {
+          "n": 136,
+          "risk": 0.012048192771084338,
+          "observed": 0.007352941176470588
+        }
+      ],
+      "operating_hours": 8264.166666666666,
+      "hits": 1,
+      "provisional_false": 135,
+      "events": 5,
+      "ci95": {
+        "false_per_hour": [
+          0.01328059352776013,
+          0.019708654670094264
+        ],
+        "recall": [
+          0.0,
+          0.6666666666666666
+        ],
+        "mean_lead_h": [
+          8.633333333333333,
+          8.633333333333333
+        ],
+        "brier": [
+          0.0026035443348988415,
+          0.023676957814417376
+        ]
+      },
+      "false_per_hour": 0.016335585358475346,
+      "recall": 0.2,
+      "mean_lead_h": 8.633333333333333,
+      "brier": 0.011988233121405439
+    },
+    "change": {
+      "threshold": 0.19444444444444442,
+      "bins": [
+        {
+          "n": 307,
+          "risk": 0.013605442176870748,
+          "observed": 0.013029315960912053
+        },
+        {
+          "n": 105,
+          "risk": 0.01818181818181818,
+          "observed": 0.009523809523809525
+        }
+      ],
+      "operating_hours": 8264.166666666666,
+      "hits": 1,
+      "provisional_false": 104,
+      "events": 5,
+      "ci95": {
+        "false_per_hour": [
+          0.009527439024390249,
+          0.01594101412859909
+        ],
+        "recall": [
+          0.0,
+          0.6666666666666666
+        ],
+        "mean_lead_h": [
+          6.133333333333334,
+          6.133333333333334
+        ],
+        "brier": [
+          0.002582261217299649,
+          0.02374505955370504
+        ]
+      },
+      "false_per_hour": 0.012584450942825452,
+      "recall": 0.2,
+      "mean_lead_h": 6.133333333333334,
+      "brier": 0.012005659571527438
+    },
+    "verified_negative_days": 0,
+    "provisional_negative_days": 407,
+    "matched_positive_recall": true,
+    "status": "inconclusive",
+    "eligible_days": 412
+  },
+  "metro": {
+    "duty": {
+      "threshold": 1.0,
+      "bins": [
+        {
+          "n": 36,
+          "risk": 0.01680672268907563,
+          "observed": 0.027777777777777776
+        },
+        {
+          "n": 2,
+          "risk": 0.012048192771084338,
+          "observed": 0
+        }
+      ],
+      "operating_hours": 439.9694444444444,
+      "hits": 0,
+      "provisional_false": 2,
+      "events": 1,
+      "ci95": {
+        "false_per_hour": [
+          0.0,
+          0.011157670278445862
+        ],
+        "recall": [
+          0.0,
+          0.0
+        ],
+        "brier": [
+          0.00026801256138977574,
+          0.07657614129243029
+        ]
+      },
+      "false_per_hour": 0.00454577022394232,
+      "recall": 0.0,
+      "mean_lead_h": null,
+      "brier": 0.02570646436609618
+    },
+    "change": {
+      "threshold": 0.19444444444444442,
+      "bins": [
+        {
+          "n": 33,
+          "risk": 0.013605442176870748,
+          "observed": 0.030303030303030304
+        },
+        {
+          "n": 5,
+          "risk": 0.01818181818181818,
+          "observed": 0
+        }
+      ],
+      "operating_hours": 439.9694444444444,
+      "hits": 0,
+      "provisional_false": 5,
+      "events": 1,
+      "ci95": {
+        "false_per_hour": [
+          0.0043198876829202435,
+          0.021996419471719323
+        ],
+        "recall": [
+          0.0,
+          0.0
+        ],
+        "brier": [
+          0.00019276439659493753,
+          0.07701870229469371
+        ]
+      },
+      "false_per_hour": 0.0113644255598558,
+      "recall": 0.0,
+      "mean_lead_h": null,
+      "brier": 0.02580396247588344
+    },
+    "verified_negative_days": 0,
+    "provisional_negative_days": 37,
+    "matched_positive_recall": false,
+    "status": "inconclusive",
+    "eligible_days": 38
+  }
+}

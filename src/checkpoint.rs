@@ -7,10 +7,10 @@ use tempfile::NamedTempFile;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Record<T, P = Value> {
-    version: u32,
-    profile: P,
-    state: T,
+pub(crate) struct Record<T, P = Value> {
+    pub(crate) version: u32,
+    pub(crate) profile: P,
+    pub(crate) state: T,
 }
 
 pub struct Store {

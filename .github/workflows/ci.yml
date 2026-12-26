@@ -15,5 +15,5 @@ jobs:
         with:
           node-version: '22'
       - run: cargo test --locked
-      - run: cargo test --locked --example lab
+      - run: cargo test --locked --example lab --example fleet_load
       - run: node tests/workforce.cjs

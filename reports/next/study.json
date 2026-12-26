@@ -1,0 +1,3411 @@
+{
+  "stationary": {
+    "detector": {
+      "pump": {
+        "histories": 128,
+        "false_alarms": 1,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "filter": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "chiller": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "servo": {
+        "histories": 128,
+        "false_alarms": 9,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": false
+      },
+      "ups": {
+        "histories": 128,
+        "false_alarms": 1,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "sensor": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      }
+    }
+  },
+  "drift": {
+    "detector": {
+      "pump": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "filter": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "chiller": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "servo": {
+        "histories": 128,
+        "false_alarms": 4,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "ups": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      },
+      "sensor": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 0,
+        "missed": 0,
+        "median_delay": null,
+        "passed": true
+      }
+    }
+  },
+  "abrupt": {
+    "detector": {
+      "pump": {
+        "histories": 128,
+        "false_alarms": 1,
+        "detected": 127,
+        "missed": 1,
+        "median_delay": 48,
+        "passed": true
+      },
+      "filter": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 64.0,
+        "passed": true
+      },
+      "chiller": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 60.0,
+        "passed": true
+      },
+      "servo": {
+        "histories": 128,
+        "false_alarms": 1,
+        "detected": 127,
+        "missed": 1,
+        "median_delay": 49,
+        "passed": true
+      },
+      "ups": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 57.0,
+        "passed": true
+      },
+      "sensor": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 59.0,
+        "passed": true
+      }
+    },
+    "recovery": {
+      "pump": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 82.8125,
+          "post_mae": 0.018243188639735064,
+          "failures": 964,
+          "cost": 32085.35
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 27,
+          "fraction": 0.2109375,
+          "unrecovered": 101,
+          "mean_time": 344.6296296296296,
+          "post_mae": 0.08582866333277517,
+          "failures": 1875,
+          "cost": 54717.5
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.17675888119149438,
+          "failures": 1876,
+          "cost": 54745.1
+        }
+      },
+      "filter": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 90.578125,
+          "post_mae": 0.021930850491815253,
+          "failures": 1927,
+          "cost": 62667.0
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 1,
+          "fraction": 0.0078125,
+          "unrecovered": 127,
+          "mean_time": 126,
+          "post_mae": 0.09379473829440681,
+          "failures": 2761,
+          "cost": 83340.45
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.20686254752150077,
+          "failures": 2761,
+          "cost": 83335.2
+        }
+      },
+      "chiller": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 85.6484375,
+          "post_mae": 0.025108878424155583,
+          "failures": 2811,
+          "cost": 82975.9
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 32,
+          "fraction": 0.25,
+          "unrecovered": 96,
+          "mean_time": 316.125,
+          "post_mae": 0.08774813973095981,
+          "failures": 3721,
+          "cost": 105555.7
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.16421398922204508,
+          "failures": 3721,
+          "cost": 105555.65
+        }
+      },
+      "servo": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 57.734375,
+          "post_mae": 0.017893199589632622,
+          "failures": 988,
+          "cost": 31832.7
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 108,
+          "fraction": 0.84375,
+          "unrecovered": 20,
+          "mean_time": 275.7962962962963,
+          "post_mae": 0.08368028818524845,
+          "failures": 1340,
+          "cost": 40412.15
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 5,
+          "fraction": 0.0390625,
+          "unrecovered": 123,
+          "mean_time": 127.8,
+          "post_mae": 0.15954865290282932,
+          "failures": 1384,
+          "cost": 41507.1
+        }
+      },
+      "ups": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 82.2578125,
+          "post_mae": 0.023962450941021583,
+          "failures": 2016,
+          "cost": 60505.9
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 32,
+          "fraction": 0.25,
+          "unrecovered": 96,
+          "mean_time": 224.25,
+          "post_mae": 0.09292175135892919,
+          "failures": 2703,
+          "cost": 77566.8
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.1699196857169531,
+          "failures": 2703,
+          "cost": 77564.0
+        }
+      },
+      "sensor": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 85.0859375,
+          "post_mae": 0.02543474789655826,
+          "failures": 2917,
+          "cost": 85558.95
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 47,
+          "fraction": 0.3671875,
+          "unrecovered": 81,
+          "mean_time": 284.8723404255319,
+          "post_mae": 0.08605682138441031,
+          "failures": 3743,
+          "cost": 106035.45
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.15928374630598593,
+          "failures": 3743,
+          "cost": 106029.45
+        }
+      },
+      "fleet": {
+        "scaled": {
+          "histories": 768,
+          "recovered": 768,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 80.68619791666667,
+          "post_mae": 0.021990753319430352,
+          "failures": 11623,
+          "cost": 355625.8
+        },
+        "m18": {
+          "histories": 768,
+          "recovered": 247,
+          "fraction": 0.3216145833333333,
+          "unrecovered": 521,
+          "mean_time": 282.98785425101215,
+          "post_mae": 0.08834639942974067,
+          "failures": 16143,
+          "cost": 467628.05
+        },
+        "frozen": {
+          "histories": 768,
+          "recovered": 5,
+          "fraction": 0.006510416666666667,
+          "unrecovered": 763,
+          "mean_time": 127.8,
+          "post_mae": 0.17302149622836197,
+          "failures": 16188,
+          "cost": 468736.5
+        }
+      }
+    },
+    "recovery_pass": true
+  },
+  "gradual": {
+    "detector": {
+      "pump": {
+        "histories": 128,
+        "false_alarms": 1,
+        "detected": 127,
+        "missed": 1,
+        "median_delay": 173,
+        "passed": true
+      },
+      "filter": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 183.0,
+        "passed": true
+      },
+      "chiller": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 185.0,
+        "passed": true
+      },
+      "servo": {
+        "histories": 128,
+        "false_alarms": 1,
+        "detected": 127,
+        "missed": 1,
+        "median_delay": 175,
+        "passed": true
+      },
+      "ups": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 173.0,
+        "passed": true
+      },
+      "sensor": {
+        "histories": 128,
+        "false_alarms": 0,
+        "detected": 128,
+        "missed": 0,
+        "median_delay": 184.0,
+        "passed": true
+      }
+    },
+    "recovery": {
+      "pump": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 36.34375,
+          "post_mae": 0.015340968042537824,
+          "failures": 923,
+          "cost": 30873.35
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 16,
+          "fraction": 0.125,
+          "unrecovered": 112,
+          "mean_time": 336.3125,
+          "post_mae": 0.08566165124480743,
+          "failures": 1748,
+          "cost": 51396.8
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.18139014931824238,
+          "failures": 1758,
+          "cost": 51646.75
+        }
+      },
+      "filter": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 36.8671875,
+          "post_mae": 0.017501441973652037,
+          "failures": 1878,
+          "cost": 61020.3
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 1,
+          "fraction": 0.0078125,
+          "unrecovered": 127,
+          "mean_time": 70,
+          "post_mae": 0.09038057134840267,
+          "failures": 2788,
+          "cost": 83577.35
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.2090036761582384,
+          "failures": 2830,
+          "cost": 84609.7
+        }
+      },
+      "chiller": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 41.734375,
+          "post_mae": 0.02241158911639296,
+          "failures": 2783,
+          "cost": 82028.65
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 26,
+          "fraction": 0.203125,
+          "unrecovered": 102,
+          "mean_time": 221.1153846153846,
+          "post_mae": 0.08712498220197912,
+          "failures": 3575,
+          "cost": 101696.75
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.1673521687866544,
+          "failures": 3592,
+          "cost": 102118.5
+        }
+      },
+      "servo": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 35.2890625,
+          "post_mae": 0.016758173237586632,
+          "failures": 988,
+          "cost": 31767.6
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 88,
+          "fraction": 0.6875,
+          "unrecovered": 40,
+          "mean_time": 225.6818181818182,
+          "post_mae": 0.08494053299519473,
+          "failures": 1238,
+          "cost": 37840.9
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 1,
+          "fraction": 0.0078125,
+          "unrecovered": 127,
+          "mean_time": 258,
+          "post_mae": 0.16556535791463095,
+          "failures": 1269,
+          "cost": 38613.85
+        }
+      },
+      "ups": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 37.7890625,
+          "post_mae": 0.021291787321725302,
+          "failures": 1982,
+          "cost": 59443.85
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 12,
+          "fraction": 0.09375,
+          "unrecovered": 116,
+          "mean_time": 259.8333333333333,
+          "post_mae": 0.0935257481113989,
+          "failures": 2587,
+          "cost": 74464.6
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.17442726426510813,
+          "failures": 2606,
+          "cost": 74936.85
+        }
+      },
+      "sensor": {
+        "scaled": {
+          "histories": 128,
+          "recovered": 128,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 42.0078125,
+          "post_mae": 0.0221963586263103,
+          "failures": 2885,
+          "cost": 84515.35
+        },
+        "m18": {
+          "histories": 128,
+          "recovered": 22,
+          "fraction": 0.171875,
+          "unrecovered": 106,
+          "mean_time": 238.45454545454547,
+          "post_mae": 0.08536814615826387,
+          "failures": 3610,
+          "cost": 102505.7
+        },
+        "frozen": {
+          "histories": 128,
+          "recovered": 0,
+          "fraction": 0.0,
+          "unrecovered": 128,
+          "mean_time": null,
+          "post_mae": 0.1627614495015917,
+          "failures": 3615,
+          "cost": 102622.05
+        }
+      },
+      "fleet": {
+        "scaled": {
+          "histories": 768,
+          "recovered": 768,
+          "fraction": 1.0,
+          "unrecovered": 0,
+          "mean_time": 38.338541666666664,
+          "post_mae": 0.019162325505270396,
+          "failures": 11439,
+          "cost": 349649.1
+        },
+        "m18": {
+          "histories": 768,
+          "recovered": 165,
+          "fraction": 0.21484375,
+          "unrecovered": 603,
+          "mean_time": 238.93333333333334,
+          "post_mae": 0.08785351887895385,
+          "failures": 15546,
+          "cost": 451482.1
+        },
+        "frozen": {
+          "histories": 768,
+          "recovered": 1,
+          "fraction": 0.0013020833333333333,
+          "unrecovered": 767,
+          "mean_time": 258,
+          "post_mae": 0.17707069561475694,
+          "failures": 15670,
+          "cost": 454547.7
+        }
+      }
+    },
+    "recovery_pass": true
+  },
+  "nominal": {
+    "pump": {
+      "fixed": {
+        "n": 512,
+        "mean": 4.19462890625,
+        "low": 3.922378562553286,
+        "high": 4.4668792499467145,
+        "wins": 8,
+        "losses": 504,
+        "passed": false,
+        "failures": -8,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition": {
+        "n": 512,
+        "mean": -10.4451171875,
+        "low": -10.735118776420963,
+        "high": -10.155115598579036,
+        "wins": 511,
+        "losses": 0,
+        "passed": true,
+        "failures": 0,
+        "deadlines": -3,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "n": 512,
+        "mean": -4.2302734375,
+        "low": -4.488494447061697,
+        "high": -3.972052427938303,
+        "wins": 454,
+        "losses": 5,
+        "passed": true,
+        "failures": -1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "n": 512,
+        "mean": -2.9919921875,
+        "low": -3.212781944959213,
+        "high": -2.771202430040787,
+        "wins": 404,
+        "losses": 7,
+        "passed": true,
+        "failures": 0,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -0.0109375,
+        "low": -0.030463392589042515,
+        "high": 0.008588392589042516,
+        "wins": 46,
+        "losses": 83,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "rate": {
+        "n": 512,
+        "mean": -0.09248046875,
+        "low": -0.19744067757275488,
+        "high": 0.012479740072754875,
+        "wins": 97,
+        "losses": 104,
+        "passed": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "n": 512,
+        "mean": -0.00283203125,
+        "low": -0.014694381667358177,
+        "high": 0.009030319167358176,
+        "wins": 78,
+        "losses": 27,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -0.0069335937500000005,
+        "low": -0.010142265518976483,
+        "high": -0.003724921981023519,
+        "wins": 69,
+        "losses": 25,
+        "passed": true,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval": {
+        "n": 512,
+        "mean": 0.0158203125,
+        "low": -0.012738758428119418,
+        "high": 0.044379383428119416,
+        "wins": 144,
+        "losses": 29,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "late": {
+        "n": 512,
+        "mean": 0.0048828125,
+        "low": -0.01546410276591095,
+        "high": 0.02522972776591095,
+        "wins": 109,
+        "losses": 31,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "legacy_switch": {
+        "n": 512,
+        "mean": 0.0041015625,
+        "low": -0.007293289325304374,
+        "high": 0.015496414325304374,
+        "wins": 11,
+        "losses": 2,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval_minus_frozen": {
+        "n": 512,
+        "mean": -0.02275390625,
+        "low": -0.051144744157524985,
+        "high": 0.00563693165752498,
+        "wins": 24,
+        "losses": 104,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "uncertainty": {
+        "interval": {
+          "labels": 46791,
+          "coverage": 0.9150905088585412,
+          "width": 0.039214542126945445,
+          "abstentions": 2879,
+          "cost": 234.62021484375023,
+          "deadlines": 6
+        },
+        "frozen": {
+          "labels": 46664,
+          "coverage": 0.9150737184981999,
+          "width": 0.039214542126945445,
+          "abstentions": 0,
+          "cost": 234.64296875000014,
+          "deadlines": 6
+        }
+      }
+    },
+    "filter": {
+      "fixed": {
+        "n": 512,
+        "mean": -343.88876953125,
+        "low": -348.1428747091286,
+        "high": -339.63466435337136,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -7186,
+        "deadlines": -212,
+        "false_alarms": 0
+      },
+      "condition": {
+        "n": 512,
+        "mean": -26.195703125,
+        "low": -28.062083926419252,
+        "high": -24.32932232358075,
+        "wins": 509,
+        "losses": 3,
+        "passed": true,
+        "failures": -363,
+        "deadlines": -82,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "n": 512,
+        "mean": -26.2640625,
+        "low": -28.129424580694756,
+        "high": -24.398700419305246,
+        "wins": 509,
+        "losses": 3,
+        "passed": true,
+        "failures": -365,
+        "deadlines": -82,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "n": 512,
+        "mean": -35.39697265625,
+        "low": -37.59760259209068,
+        "high": -33.19634272040932,
+        "wins": 510,
+        "losses": 2,
+        "passed": true,
+        "failures": -560,
+        "deadlines": -100,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -0.5708984375,
+        "low": -1.0051880518714884,
+        "high": -0.13660882312851158,
+        "wins": 280,
+        "losses": 111,
+        "passed": true,
+        "failures": 0,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "rate": {
+        "n": 512,
+        "mean": -0.5005859375,
+        "low": -0.9968714612956169,
+        "high": -0.004300413704383221,
+        "wins": 259,
+        "losses": 152,
+        "passed": true,
+        "failures": -4,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "n": 512,
+        "mean": -0.171875,
+        "low": -0.34199375421113953,
+        "high": -0.0017562457888604388,
+        "wins": 141,
+        "losses": 98,
+        "passed": false,
+        "failures": 1,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -0.03408203125,
+        "low": -0.16599910892308198,
+        "high": 0.09783504642308197,
+        "wins": 106,
+        "losses": 69,
+        "passed": false,
+        "failures": 2,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "interval": {
+        "n": 512,
+        "mean": -2.51767578125,
+        "low": -3.4878661053076323,
+        "high": -1.5474854571923673,
+        "wins": 148,
+        "losses": 310,
+        "passed": false,
+        "failures": -76,
+        "deadlines": 3,
+        "false_alarms": 0
+      },
+      "late": {
+        "n": 512,
+        "mean": -2.8353515625,
+        "low": -3.8428096484840415,
+        "high": -1.827893476515959,
+        "wins": 153,
+        "losses": 311,
+        "passed": false,
+        "failures": -83,
+        "deadlines": 3,
+        "false_alarms": 0
+      },
+      "legacy_switch": {
+        "n": 512,
+        "mean": -0.13779296875,
+        "low": -0.24294574584991135,
+        "high": -0.03264019165008862,
+        "wins": 77,
+        "losses": 61,
+        "passed": true,
+        "failures": -1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "interval_minus_frozen": {
+        "n": 512,
+        "mean": 2.48359375,
+        "low": 1.5251890685966552,
+        "high": 3.4419984314033445,
+        "wins": 321,
+        "losses": 145,
+        "passed": false,
+        "failures": 78,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "uncertainty": {
+        "interval": {
+          "labels": 40880,
+          "coverage": 0.9234589041095891,
+          "width": 0.03744863277732126,
+          "abstentions": 16993,
+          "cost": 453.18359375,
+          "deadlines": 297
+        },
+        "frozen": {
+          "labels": 41428,
+          "coverage": 0.9240610215313315,
+          "width": 0.03744863277732126,
+          "abstentions": 0,
+          "cost": 450.6999999999999,
+          "deadlines": 301
+        }
+      }
+    },
+    "chiller": {
+      "fixed": {
+        "n": 512,
+        "mean": -136.94873046875,
+        "low": -140.6489146310194,
+        "high": -133.2485463064806,
+        "wins": 511,
+        "losses": 1,
+        "passed": true,
+        "failures": -2914,
+        "deadlines": -32,
+        "false_alarms": 0
+      },
+      "condition": {
+        "n": 512,
+        "mean": -10.96259765625,
+        "low": -11.441626807519764,
+        "high": -10.483568504980237,
+        "wins": 511,
+        "losses": 1,
+        "passed": true,
+        "failures": -7,
+        "deadlines": -5,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "n": 512,
+        "mean": -8.7521484375,
+        "low": -9.654002191290644,
+        "high": -7.850294683709358,
+        "wins": 508,
+        "losses": 4,
+        "passed": true,
+        "failures": -83,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "n": 512,
+        "mean": -8.54892578125,
+        "low": -9.465440306103016,
+        "high": -7.632411256396984,
+        "wins": 508,
+        "losses": 4,
+        "passed": true,
+        "failures": -87,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -0.016113281250000003,
+        "low": -0.11914215707910733,
+        "high": 0.08691559457910733,
+        "wins": 74,
+        "losses": 58,
+        "passed": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "rate": {
+        "n": 512,
+        "mean": -0.528515625,
+        "low": -0.6810024807235927,
+        "high": -0.3760287692764074,
+        "wins": 265,
+        "losses": 126,
+        "passed": false,
+        "failures": 1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "n": 512,
+        "mean": -0.016113281250000003,
+        "low": -0.11914215707910733,
+        "high": 0.08691559457910733,
+        "wins": 74,
+        "losses": 58,
+        "passed": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -0.016503906250000002,
+        "low": -0.11953875833610333,
+        "high": 0.08653094583610332,
+        "wins": 55,
+        "losses": 38,
+        "passed": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval": {
+        "n": 512,
+        "mean": -8.2072265625,
+        "low": -9.46198611732276,
+        "high": -6.9524670076772415,
+        "wins": 350,
+        "losses": 115,
+        "passed": true,
+        "failures": -180,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "late": {
+        "n": 512,
+        "mean": -0.5091796875,
+        "low": -0.9198365428686386,
+        "high": -0.09852283213136143,
+        "wins": 235,
+        "losses": 161,
+        "passed": true,
+        "failures": -18,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "legacy_switch": {
+        "n": 512,
+        "mean": 0.000390625,
+        "low": -0.0013480855560008332,
+        "high": 0.0021293355560008335,
+        "wins": 26,
+        "losses": 26,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval_minus_frozen": {
+        "n": 512,
+        "mean": 8.19072265625,
+        "low": 6.929106722403496,
+        "high": 9.452338590096502,
+        "wins": 114,
+        "losses": 353,
+        "passed": false,
+        "failures": 179,
+        "deadlines": 2,
+        "false_alarms": 0
+      },
+      "uncertainty": {
+        "interval": {
+          "labels": 42447,
+          "coverage": 0.9323862699366269,
+          "width": 0.04043586598708736,
+          "abstentions": 10254,
+          "cost": 632.12568359375,
+          "deadlines": 482
+        },
+        "frozen": {
+          "labels": 41774,
+          "coverage": 0.932469957389764,
+          "width": 0.04043586598708736,
+          "abstentions": 0,
+          "cost": 623.9349609375,
+          "deadlines": 480
+        }
+      }
+    },
+    "servo": {
+      "fixed": {
+        "n": 512,
+        "mean": 4.56845703125,
+        "low": 4.556817718466363,
+        "high": 4.580096344033637,
+        "wins": 0,
+        "losses": 512,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "rate": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "late": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "legacy_switch": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval_minus_frozen": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "uncertainty": {
+        "interval": {
+          "labels": 46781,
+          "coverage": 0.9230456809388426,
+          "width": 0.04000437479684174,
+          "abstentions": 0,
+          "cost": 237.09580078124995,
+          "deadlines": 6
+        },
+        "frozen": {
+          "labels": 46781,
+          "coverage": 0.9230456809388426,
+          "width": 0.04000437479684174,
+          "abstentions": 0,
+          "cost": 237.09580078124995,
+          "deadlines": 6
+        }
+      }
+    },
+    "ups": {
+      "fixed": {
+        "n": 512,
+        "mean": -46.7822265625,
+        "low": -49.627353299399346,
+        "high": -43.937099825600654,
+        "wins": 454,
+        "losses": 58,
+        "passed": true,
+        "failures": -1057,
+        "deadlines": -114,
+        "false_alarms": 0
+      },
+      "condition": {
+        "n": 512,
+        "mean": -8.40048828125,
+        "low": -8.908385664502886,
+        "high": -7.892590897997115,
+        "wins": 500,
+        "losses": 12,
+        "passed": false,
+        "failures": 8,
+        "deadlines": -54,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "n": 512,
+        "mean": -5.2826171875,
+        "low": -6.076269594408569,
+        "high": -4.48896478059143,
+        "wins": 478,
+        "losses": 20,
+        "passed": true,
+        "failures": -35,
+        "deadlines": -19,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "n": 512,
+        "mean": -4.80634765625,
+        "low": -5.608917870101488,
+        "high": -4.003777442398512,
+        "wins": 472,
+        "losses": 22,
+        "passed": true,
+        "failures": -40,
+        "deadlines": -15,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": 0.26689453125,
+        "low": 0.010004955930761728,
+        "high": 0.5237841065692384,
+        "wins": 114,
+        "losses": 159,
+        "passed": false,
+        "failures": 7,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "rate": {
+        "n": 512,
+        "mean": -0.1837890625,
+        "low": -0.5673153121159282,
+        "high": 0.1997371871159282,
+        "wins": 228,
+        "losses": 197,
+        "passed": false,
+        "failures": 8,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "n": 512,
+        "mean": 0.26689453125,
+        "low": 0.010004955930761728,
+        "high": 0.5237841065692384,
+        "wins": 114,
+        "losses": 159,
+        "passed": false,
+        "failures": 7,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": 0.27578125,
+        "low": 0.019595023749366225,
+        "high": 0.5319674762506337,
+        "wins": 107,
+        "losses": 132,
+        "passed": false,
+        "failures": 7,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval": {
+        "n": 512,
+        "mean": -9.98515625,
+        "low": -11.396454714042795,
+        "high": -8.573857785957204,
+        "wins": 337,
+        "losses": 97,
+        "passed": true,
+        "failures": -211,
+        "deadlines": -28,
+        "false_alarms": 0
+      },
+      "late": {
+        "n": 512,
+        "mean": -3.55087890625,
+        "low": -4.422302751529324,
+        "high": -2.6794550609706755,
+        "wins": 244,
+        "losses": 126,
+        "passed": true,
+        "failures": -77,
+        "deadlines": -9,
+        "false_alarms": 0
+      },
+      "legacy_switch": {
+        "n": 512,
+        "mean": -0.00888671875,
+        "low": -0.025365512130255702,
+        "high": 0.007592074630255704,
+        "wins": 42,
+        "losses": 64,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval_minus_frozen": {
+        "n": 512,
+        "mean": 10.2609375,
+        "low": 8.825731532226685,
+        "high": 11.696143467773316,
+        "wins": 101,
+        "losses": 331,
+        "passed": false,
+        "failures": 218,
+        "deadlines": 28,
+        "false_alarms": 0
+      },
+      "uncertainty": {
+        "interval": {
+          "labels": 44218,
+          "coverage": 0.9303224931023565,
+          "width": 0.04484864399416458,
+          "abstentions": 10773,
+          "cost": 440.99785156249936,
+          "deadlines": 276
+        },
+        "frozen": {
+          "labels": 43826,
+          "coverage": 0.9307488705334733,
+          "width": 0.04484864399416458,
+          "abstentions": 0,
+          "cost": 430.73691406249924,
+          "deadlines": 248
+        }
+      }
+    },
+    "sensor": {
+      "fixed": {
+        "n": 512,
+        "mean": -128.01318359375,
+        "low": -131.66148893807613,
+        "high": -124.36487824942388,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -2732,
+        "deadlines": -20,
+        "false_alarms": 0
+      },
+      "condition": {
+        "n": 512,
+        "mean": -6.53603515625,
+        "low": -6.938791191085316,
+        "high": -6.133279121414684,
+        "wins": 504,
+        "losses": 2,
+        "passed": true,
+        "failures": -5,
+        "deadlines": -5,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "n": 512,
+        "mean": -6.70419921875,
+        "low": -7.39823654297019,
+        "high": -6.01016189452981,
+        "wins": 488,
+        "losses": 7,
+        "passed": true,
+        "failures": -44,
+        "deadlines": -5,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "n": 512,
+        "mean": -6.947265625,
+        "low": -7.87029399824323,
+        "high": -6.02423725175677,
+        "wins": 462,
+        "losses": 14,
+        "passed": true,
+        "failures": -94,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -0.11962890625,
+        "low": -0.29319706738490753,
+        "high": 0.05393925488490753,
+        "wins": 156,
+        "losses": 51,
+        "passed": false,
+        "failures": -3,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "rate": {
+        "n": 512,
+        "mean": -0.46640625,
+        "low": -0.6958330590398686,
+        "high": -0.2369794409601315,
+        "wins": 154,
+        "losses": 224,
+        "passed": true,
+        "failures": -5,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "matched": {
+        "n": 512,
+        "mean": -0.11962890625,
+        "low": -0.29319706738490753,
+        "high": 0.05393925488490753,
+        "wins": 156,
+        "losses": 51,
+        "passed": false,
+        "failures": -3,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -0.01708984375,
+        "low": -0.05363959833119534,
+        "high": 0.01945991083119534,
+        "wins": 77,
+        "losses": 31,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval": {
+        "n": 512,
+        "mean": -1.47822265625,
+        "low": -2.052658151478685,
+        "high": -0.9037871610213153,
+        "wins": 288,
+        "losses": 124,
+        "passed": true,
+        "failures": -37,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "late": {
+        "n": 512,
+        "mean": -0.022753906250000004,
+        "low": -0.274813243032433,
+        "high": 0.22930543053243296,
+        "wins": 254,
+        "losses": 141,
+        "passed": false,
+        "failures": -6,
+        "deadlines": 1,
+        "false_alarms": 0
+      },
+      "legacy_switch": {
+        "n": 512,
+        "mean": -0.1025390625,
+        "low": -0.27226894498427323,
+        "high": 0.06719081998427326,
+        "wins": 92,
+        "losses": 28,
+        "passed": false,
+        "failures": -3,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "interval_minus_frozen": {
+        "n": 512,
+        "mean": 1.4611328125,
+        "low": 0.887044487446011,
+        "high": 2.035221137553989,
+        "wins": 131,
+        "losses": 275,
+        "passed": false,
+        "failures": 37,
+        "deadlines": 1,
+        "false_alarms": 0
+      },
+      "uncertainty": {
+        "interval": {
+          "labels": 43382,
+          "coverage": 0.9187681526900557,
+          "width": 0.039066382143113206,
+          "abstentions": 8281,
+          "cost": 631.7072265624994,
+          "deadlines": 493
+        },
+        "frozen": {
+          "labels": 42960,
+          "coverage": 0.9174115456238361,
+          "width": 0.039066382143113206,
+          "abstentions": 0,
+          "cost": 630.2460937499997,
+          "deadlines": 492
+        }
+      }
+    },
+    "fleet": {
+      "fixed": {
+        "n": 512,
+        "mean": -646.86982421875,
+        "low": -655.3740887489696,
+        "high": -638.3655596885303,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -13897,
+        "deadlines": -378,
+        "false_alarms": 0
+      },
+      "condition": {
+        "n": 512,
+        "mean": -62.53994140625,
+        "low": -64.54910200545592,
+        "high": -60.530780807044074,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -367,
+        "deadlines": -149,
+        "false_alarms": 0
+      },
+      "condition80": {
+        "n": 512,
+        "mean": -51.23330078125,
+        "low": -53.56439158090188,
+        "high": -48.902209981598126,
+        "wins": 507,
+        "losses": 5,
+        "passed": true,
+        "failures": -528,
+        "deadlines": -111,
+        "false_alarms": 0
+      },
+      "condition82": {
+        "n": 512,
+        "mean": -58.69150390625,
+        "low": -61.32718695000263,
+        "high": -56.05582086249737,
+        "wins": 508,
+        "losses": 4,
+        "passed": true,
+        "failures": -781,
+        "deadlines": -122,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -0.45068359375,
+        "low": -0.9957943102509351,
+        "high": 0.09442712275093512,
+        "wins": 287,
+        "losses": 154,
+        "passed": false,
+        "failures": 3,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "rate": {
+        "n": 512,
+        "mean": -1.77177734375,
+        "low": -2.464318712166695,
+        "high": -1.079235975333305,
+        "wins": 322,
+        "losses": 164,
+        "passed": true,
+        "failures": -1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "matched": {
+        "n": 512,
+        "mean": -0.0435546875,
+        "low": -0.4110352757851162,
+        "high": 0.3239259007851162,
+        "wins": 246,
+        "losses": 161,
+        "passed": false,
+        "failures": 4,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": 0.201171875,
+        "low": -0.10491600092017861,
+        "high": 0.5072597509201786,
+        "wins": 213,
+        "losses": 143,
+        "passed": false,
+        "failures": 8,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "interval": {
+        "n": 512,
+        "mean": -22.1724609375,
+        "low": -24.45114104579847,
+        "high": -19.89378082920153,
+        "wins": 374,
+        "losses": 130,
+        "passed": true,
+        "failures": -504,
+        "deadlines": -28,
+        "false_alarms": 0
+      },
+      "late": {
+        "n": 512,
+        "mean": -6.91328125,
+        "low": -8.34294189575147,
+        "high": -5.4836206042485305,
+        "wins": 259,
+        "losses": 233,
+        "passed": true,
+        "failures": -184,
+        "deadlines": -5,
+        "false_alarms": 0
+      },
+      "legacy_switch": {
+        "n": 512,
+        "mean": -0.2447265625,
+        "low": -0.4449160387495299,
+        "high": -0.04453708625047012,
+        "wins": 171,
+        "losses": 115,
+        "passed": true,
+        "failures": -4,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "interval_minus_frozen": {
+        "n": 512,
+        "mean": 22.3736328125,
+        "low": 20.07565388412021,
+        "high": 24.671611740879786,
+        "wins": 139,
+        "losses": 362,
+        "passed": false,
+        "failures": 512,
+        "deadlines": 27,
+        "false_alarms": 0
+      }
+    },
+    "passed": true
+  },
+  "fatigue": {
+    "pump": {
+      "rate": {
+        "n": 512,
+        "mean": -15.82255859375,
+        "low": -19.044120797967253,
+        "high": -12.600996389532744,
+        "wins": 331,
+        "losses": 165,
+        "passed": true,
+        "failures": -309,
+        "deadlines": -35,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -130.6423828125,
+        "low": -134.52947209889098,
+        "high": -126.75529352610901,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -2702,
+        "deadlines": -294,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -136.35380859375,
+        "low": -140.23605334015915,
+        "high": -132.47156384734083,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -2820,
+        "deadlines": -308,
+        "false_alarms": 0
+      }
+    },
+    "filter": {
+      "rate": {
+        "n": 512,
+        "mean": 20.305859375,
+        "low": 14.821240683327385,
+        "high": 25.790478066672616,
+        "wins": 203,
+        "losses": 301,
+        "passed": false,
+        "failures": 443,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -350.97734375,
+        "low": -356.70011519685414,
+        "high": -345.25457230314584,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -7264,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -352.35859375,
+        "low": -358.07170974022773,
+        "high": -346.6454777597723,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -7293,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "chiller": {
+      "rate": {
+        "n": 512,
+        "mean": 39.46396484375,
+        "low": 35.92305684689361,
+        "high": 43.00487284060639,
+        "wins": 88,
+        "losses": 413,
+        "passed": false,
+        "failures": 837,
+        "deadlines": 1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -132.42490234375,
+        "low": -136.72487621627417,
+        "high": -128.12492847122584,
+        "wins": 511,
+        "losses": 1,
+        "passed": true,
+        "failures": -2749,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -132.42490234375,
+        "low": -136.72487621627417,
+        "high": -128.12492847122584,
+        "wins": 511,
+        "losses": 1,
+        "passed": true,
+        "failures": -2749,
+        "deadlines": -2,
+        "false_alarms": 0
+      }
+    },
+    "servo": {
+      "rate": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "ups": {
+      "rate": {
+        "n": 512,
+        "mean": 10.58525390625,
+        "low": 7.320525860196524,
+        "high": 13.849981952303475,
+        "wins": 214,
+        "losses": 285,
+        "passed": false,
+        "failures": 260,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -75.0130859375,
+        "low": -78.46895205136856,
+        "high": -71.55721982363143,
+        "wins": 503,
+        "losses": 6,
+        "passed": true,
+        "failures": -1555,
+        "deadlines": -7,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -75.0130859375,
+        "low": -78.46895205136856,
+        "high": -71.55721982363143,
+        "wins": 503,
+        "losses": 6,
+        "passed": true,
+        "failures": -1555,
+        "deadlines": -7,
+        "false_alarms": 0
+      }
+    },
+    "sensor": {
+      "rate": {
+        "n": 512,
+        "mean": 24.14033203125,
+        "low": 20.528426121330906,
+        "high": 27.752237941169096,
+        "wins": 122,
+        "losses": 371,
+        "passed": false,
+        "failures": 500,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -109.3990234375,
+        "low": -113.34727783527559,
+        "high": -105.45076903972442,
+        "wins": 509,
+        "losses": 2,
+        "passed": true,
+        "failures": -2266,
+        "deadlines": -4,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -109.3990234375,
+        "low": -113.34727783527559,
+        "high": -105.45076903972442,
+        "wins": 509,
+        "losses": 2,
+        "passed": true,
+        "failures": -2266,
+        "deadlines": -4,
+        "false_alarms": 0
+      }
+    },
+    "fleet": {
+      "rate": {
+        "n": 512,
+        "mean": 78.6728515625,
+        "low": 69.4598395536091,
+        "high": 87.8858635713909,
+        "wins": 141,
+        "losses": 371,
+        "passed": false,
+        "failures": 1731,
+        "deadlines": -35,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -798.45673828125,
+        "low": -809.8115961620618,
+        "high": -787.1018804004381,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -16536,
+        "deadlines": -308,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -805.5494140625,
+        "low": -816.9492072900493,
+        "high": -794.1496208349506,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -16683,
+        "deadlines": -322,
+        "false_alarms": 0
+      }
+    },
+    "passed": false
+  },
+  "transient": {
+    "pump": {
+      "rate": {
+        "n": 512,
+        "mean": -48.4798828125,
+        "low": -51.62684343926132,
+        "high": -45.33292218573868,
+        "wins": 452,
+        "losses": 48,
+        "passed": true,
+        "failures": -995,
+        "deadlines": -24,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -211.2310546875,
+        "low": -215.43319775006242,
+        "high": -207.0289116249376,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -4355,
+        "deadlines": -368,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -232.24189453125,
+        "low": -236.40600027132442,
+        "high": -228.0777887911756,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -4790,
+        "deadlines": -433,
+        "false_alarms": 0
+      }
+    },
+    "filter": {
+      "rate": {
+        "n": 512,
+        "mean": -13.34697265625,
+        "low": -15.742355217363704,
+        "high": -10.951590095136295,
+        "wins": 309,
+        "losses": 189,
+        "passed": true,
+        "failures": -266,
+        "deadlines": -13,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -432.7263671875,
+        "low": -437.6486815523078,
+        "high": -427.8040528226922,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -8945,
+        "deadlines": -109,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -445.92392578125,
+        "low": -450.89275996856037,
+        "high": -440.9550915939396,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -9218,
+        "deadlines": -109,
+        "false_alarms": 0
+      }
+    },
+    "chiller": {
+      "rate": {
+        "n": 512,
+        "mean": -6.139453125,
+        "low": -8.248754320048914,
+        "high": -4.030151929951088,
+        "wins": 309,
+        "losses": 173,
+        "passed": false,
+        "failures": -104,
+        "deadlines": 2,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -200.81728515625,
+        "low": -205.38746521755363,
+        "high": -196.24710509494636,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -4151,
+        "deadlines": -11,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -200.81728515625,
+        "low": -205.38746521755363,
+        "high": -196.24710509494636,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -4151,
+        "deadlines": -11,
+        "false_alarms": 0
+      }
+    },
+    "servo": {
+      "rate": {
+        "n": 512,
+        "mean": -0.0039062499999999996,
+        "low": -0.020207329291330244,
+        "high": 0.012394829291330244,
+        "wins": 25,
+        "losses": 72,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": 0.01982421875,
+        "low": -0.003041657838789364,
+        "high": 0.04269009533878937,
+        "wins": 34,
+        "losses": 14,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": 0.01982421875,
+        "low": -0.003041657838789364,
+        "high": 0.04269009533878937,
+        "wins": 34,
+        "losses": 14,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "ups": {
+      "rate": {
+        "n": 512,
+        "mean": -18.863671875,
+        "low": -21.733062598427363,
+        "high": -15.994281151572638,
+        "wins": 381,
+        "losses": 111,
+        "passed": true,
+        "failures": -355,
+        "deadlines": -35,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -176.4953125,
+        "low": -180.70358024816036,
+        "high": -172.28704475183966,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -3646,
+        "deadlines": -163,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -176.4953125,
+        "low": -180.70358024816036,
+        "high": -172.28704475183966,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -3646,
+        "deadlines": -163,
+        "false_alarms": 0
+      }
+    },
+    "sensor": {
+      "rate": {
+        "n": 512,
+        "mean": -4.4439453125,
+        "low": -6.464514295329103,
+        "high": -2.423376329670898,
+        "wins": 286,
+        "losses": 171,
+        "passed": true,
+        "failures": -81,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -173.87001953125,
+        "low": -178.2243148022651,
+        "high": -169.5157242602349,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -3589,
+        "deadlines": -11,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -173.87001953125,
+        "low": -178.2243148022651,
+        "high": -169.5157242602349,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -3589,
+        "deadlines": -11,
+        "false_alarms": 0
+      }
+    },
+    "fleet": {
+      "rate": {
+        "n": 512,
+        "mean": -91.27783203125,
+        "low": -97.11416150407524,
+        "high": -85.44150255842476,
+        "wins": 479,
+        "losses": 33,
+        "passed": true,
+        "failures": -1801,
+        "deadlines": -71,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 512,
+        "mean": -1195.12021484375,
+        "low": -1206.7045755433785,
+        "high": -1183.5358541441217,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -24686,
+        "deadlines": -662,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 512,
+        "mean": -1229.32861328125,
+        "low": -1240.9223736042952,
+        "high": -1217.7348529582048,
+        "wins": 512,
+        "losses": 0,
+        "passed": true,
+        "failures": -25394,
+        "deadlines": -727,
+        "false_alarms": 0
+      }
+    },
+    "passed": true
+  },
+  "square": {
+    "pump": {
+      "rate": {
+        "n": 64,
+        "mean": -133.1609375,
+        "low": -146.48907754342233,
+        "high": -119.83279745657765,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -343,
+        "deadlines": -11,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 2.4015625,
+        "low": -0.3088016625315997,
+        "high": 5.1119266625316,
+        "wins": 46,
+        "losses": 14,
+        "passed": false,
+        "failures": 11,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 3.1453124999999997,
+        "low": 0.4658851465272513,
+        "high": 5.824739853472748,
+        "wins": 39,
+        "losses": 23,
+        "passed": false,
+        "failures": 11,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "filter": {
+      "rate": {
+        "n": 64,
+        "mean": -34.69375,
+        "low": -42.46218152943857,
+        "high": -26.925318470561432,
+        "wins": 53,
+        "losses": 11,
+        "passed": true,
+        "failures": -88,
+        "deadlines": -9,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.003125000000000058,
+        "low": -1.3984307386592474,
+        "high": 1.4046807386592475,
+        "wins": 35,
+        "losses": 22,
+        "passed": false,
+        "failures": 3,
+        "deadlines": 1,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.21562499999999998,
+        "low": -1.4447875046222887,
+        "high": 1.8760375046222886,
+        "wins": 32,
+        "losses": 19,
+        "passed": false,
+        "failures": 2,
+        "deadlines": 1,
+        "false_alarms": 0
+      }
+    },
+    "chiller": {
+      "rate": {
+        "n": 64,
+        "mean": -9.41796875,
+        "low": -13.875946189461281,
+        "high": -4.959991310538719,
+        "wins": 47,
+        "losses": 11,
+        "passed": true,
+        "failures": -22,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 1.63671875,
+        "low": -0.8704041236125244,
+        "high": 4.143841623612524,
+        "wins": 25,
+        "losses": 20,
+        "passed": false,
+        "failures": 4,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 1.9796875,
+        "low": -0.3495391663906997,
+        "high": 4.3089141663907,
+        "wins": 25,
+        "losses": 19,
+        "passed": false,
+        "failures": 5,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "servo": {
+      "rate": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "ups": {
+      "rate": {
+        "n": 64,
+        "mean": -76.1328125,
+        "low": -84.98622163634671,
+        "high": -67.27940336365329,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -192,
+        "deadlines": -15,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -0.8296875,
+        "low": -6.446493992760963,
+        "high": 4.787118992760962,
+        "wins": 27,
+        "losses": 31,
+        "passed": false,
+        "failures": -2,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -2.30703125,
+        "low": -8.537391346177841,
+        "high": 3.9233288461778417,
+        "wins": 24,
+        "losses": 29,
+        "passed": false,
+        "failures": -6,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "sensor": {
+      "rate": {
+        "n": 64,
+        "mean": -4.85234375,
+        "low": -7.9508213100557334,
+        "high": -1.7538661899442674,
+        "wins": 30,
+        "losses": 16,
+        "passed": true,
+        "failures": -11,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -4.5671875,
+        "low": -7.3846653238796955,
+        "high": -1.7497096761203048,
+        "wins": 29,
+        "losses": 22,
+        "passed": true,
+        "failures": -13,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -3.49375,
+        "low": -6.065143274066207,
+        "high": -0.9223567259337924,
+        "wins": 29,
+        "losses": 19,
+        "passed": true,
+        "failures": -10,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "fleet": {
+      "rate": {
+        "n": 64,
+        "mean": -258.2578125,
+        "low": -277.24570285135275,
+        "high": -239.26992214864725,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -656,
+        "deadlines": -36,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -1.35546875,
+        "low": -9.150120335308717,
+        "high": 6.439182835308716,
+        "wins": 34,
+        "losses": 29,
+        "passed": false,
+        "failures": 3,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -0.4601562499999999,
+        "low": -8.73351062888095,
+        "high": 7.813198128880949,
+        "wins": 36,
+        "losses": 26,
+        "passed": false,
+        "failures": 2,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "passed": false
+  },
+  "high": {
+    "pump": {
+      "rate": {
+        "n": 64,
+        "mean": -0.8304687500000001,
+        "low": -3.098263650196816,
+        "high": 1.437326150196816,
+        "wins": 23,
+        "losses": 31,
+        "passed": false,
+        "failures": -2,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -0.23671875,
+        "low": -1.6575229935768427,
+        "high": 1.1840854935768426,
+        "wins": 53,
+        "losses": 7,
+        "passed": false,
+        "failures": 3,
+        "deadlines": 1,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -2.21484375,
+        "low": -4.700672780202183,
+        "high": 0.2709852802021828,
+        "wins": 38,
+        "losses": 14,
+        "passed": false,
+        "failures": -4,
+        "deadlines": 1,
+        "false_alarms": 0
+      }
+    },
+    "filter": {
+      "rate": {
+        "n": 64,
+        "mean": 1.3828125,
+        "low": -0.3879746622859752,
+        "high": 3.153599662285975,
+        "wins": 24,
+        "losses": 32,
+        "passed": false,
+        "failures": 5,
+        "deadlines": 1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 1.7171875,
+        "low": -0.3566171152352462,
+        "high": 3.7909921152352464,
+        "wins": 20,
+        "losses": 33,
+        "passed": false,
+        "failures": 5,
+        "deadlines": 1,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.38593749999999993,
+        "low": -1.5283927783618583,
+        "high": 2.300267778361858,
+        "wins": 20,
+        "losses": 39,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 1,
+        "false_alarms": 0
+      }
+    },
+    "chiller": {
+      "rate": {
+        "n": 64,
+        "mean": -0.19140625,
+        "low": -1.5351298083007683,
+        "high": 1.1523173083007683,
+        "wins": 33,
+        "losses": 15,
+        "passed": false,
+        "failures": 1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.965625,
+        "low": -0.40872545225866763,
+        "high": 2.3399754522586678,
+        "wins": 29,
+        "losses": 15,
+        "passed": false,
+        "failures": 3,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.96640625,
+        "low": -0.40791029497915166,
+        "high": 2.340722794979152,
+        "wins": 29,
+        "losses": 16,
+        "passed": false,
+        "failures": 3,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "servo": {
+      "rate": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "ups": {
+      "rate": {
+        "n": 64,
+        "mean": 4.8984375,
+        "low": 1.3780361232560185,
+        "high": 8.418838876743981,
+        "wins": 40,
+        "losses": 19,
+        "passed": false,
+        "failures": 17,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -51.41796875,
+        "low": -61.09703286594359,
+        "high": -41.73890463405641,
+        "wins": 55,
+        "losses": 9,
+        "passed": true,
+        "failures": -134,
+        "deadlines": -11,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -43.646875,
+        "low": -51.87709846113356,
+        "high": -35.41665153886644,
+        "wins": 56,
+        "losses": 8,
+        "passed": true,
+        "failures": -114,
+        "deadlines": -10,
+        "false_alarms": 0
+      }
+    },
+    "sensor": {
+      "rate": {
+        "n": 64,
+        "mean": -3.809375,
+        "low": -5.957088914303519,
+        "high": -1.661661085696482,
+        "wins": 33,
+        "losses": 10,
+        "passed": true,
+        "failures": -9,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -0.1984375,
+        "low": -1.0376075599490109,
+        "high": 0.640732559949011,
+        "wins": 15,
+        "losses": 20,
+        "passed": false,
+        "failures": -1,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.049218749999999985,
+        "low": -0.23720524770954032,
+        "high": 0.3356427477095403,
+        "wins": 17,
+        "losses": 18,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "fleet": {
+      "rate": {
+        "n": 64,
+        "mean": 1.45,
+        "low": -4.074090930004423,
+        "high": 6.974090930004423,
+        "wins": 38,
+        "losses": 25,
+        "passed": false,
+        "failures": 12,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -49.1703125,
+        "low": -59.12286427507433,
+        "high": -39.217760724925675,
+        "wins": 57,
+        "losses": 7,
+        "passed": true,
+        "failures": -124,
+        "deadlines": -9,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -44.46015625,
+        "low": -53.27274134111816,
+        "high": -35.64757115888183,
+        "wins": 55,
+        "losses": 7,
+        "passed": true,
+        "failures": -115,
+        "deadlines": -8,
+        "false_alarms": 0
+      }
+    },
+    "passed": false
+  },
+  "nonlinear": {
+    "pump": {
+      "rate": {
+        "n": 64,
+        "mean": 32.76953125,
+        "low": 23.870110363562198,
+        "high": 41.6689521364378,
+        "wins": 7,
+        "losses": 47,
+        "passed": false,
+        "failures": 84,
+        "deadlines": 12,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 4.29375,
+        "low": 1.4469560043364758,
+        "high": 7.140543995663524,
+        "wins": 0,
+        "losses": 9,
+        "passed": false,
+        "failures": 11,
+        "deadlines": 3,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "filter": {
+      "rate": {
+        "n": 64,
+        "mean": 11.92421875,
+        "low": 7.648901178557009,
+        "high": 16.19953632144299,
+        "wins": 0,
+        "losses": 27,
+        "passed": false,
+        "failures": 31,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "chiller": {
+      "rate": {
+        "n": 64,
+        "mean": 91.76171875,
+        "low": 80.43399494200997,
+        "high": 103.08944255799003,
+        "wins": 0,
+        "losses": 62,
+        "passed": false,
+        "failures": 236,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "servo": {
+      "rate": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "ups": {
+      "rate": {
+        "n": 64,
+        "mean": 118.30859375,
+        "low": 107.5343044478915,
+        "high": 129.0828830521085,
+        "wins": 0,
+        "losses": 64,
+        "passed": false,
+        "failures": 305,
+        "deadlines": 16,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "sensor": {
+      "rate": {
+        "n": 64,
+        "mean": 11.67109375,
+        "low": 7.232545290282832,
+        "high": 16.10964220971717,
+        "wins": 0,
+        "losses": 23,
+        "passed": false,
+        "failures": 30,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "fleet": {
+      "rate": {
+        "n": 64,
+        "mean": 266.43515625,
+        "low": 247.60048075926483,
+        "high": 285.2698317407351,
+        "wins": 0,
+        "losses": 64,
+        "passed": false,
+        "failures": 686,
+        "deadlines": 28,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 4.29375,
+        "low": 1.4469560043364758,
+        "high": 7.140543995663524,
+        "wins": 0,
+        "losses": 9,
+        "passed": false,
+        "failures": 11,
+        "deadlines": 3,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "wins": 0,
+        "losses": 0,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "passed": false
+  },
+  "cycling": {
+    "pump": {
+      "rate": {
+        "n": 64,
+        "mean": -16.50859375,
+        "low": -22.324247132074916,
+        "high": -10.692940367925083,
+        "wins": 40,
+        "losses": 18,
+        "passed": true,
+        "failures": -43,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -178.246875,
+        "low": -190.0386928887448,
+        "high": -166.45505711125517,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -461,
+        "deadlines": -43,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -204.64765625,
+        "low": -216.4670960311883,
+        "high": -192.82821646881172,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -529,
+        "deadlines": -53,
+        "false_alarms": 0
+      }
+    },
+    "filter": {
+      "rate": {
+        "n": 64,
+        "mean": -0.46718750000000014,
+        "low": -8.564476565107174,
+        "high": 7.630101565107174,
+        "wins": 36,
+        "losses": 26,
+        "passed": false,
+        "failures": 1,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -311.921875,
+        "low": -326.26035250738994,
+        "high": -297.58339749261006,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -808,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -318.071875,
+        "low": -332.5414777540311,
+        "high": -303.60227224596883,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -824,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "chiller": {
+      "rate": {
+        "n": 64,
+        "mean": 0.6015624999999999,
+        "low": -8.008694859604518,
+        "high": 9.211819859604518,
+        "wins": 30,
+        "losses": 29,
+        "passed": false,
+        "failures": 4,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -128.83046875,
+        "low": -140.4512860141227,
+        "high": -117.20965148587727,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -334,
+        "deadlines": -1,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -128.83046875,
+        "low": -140.4512860141227,
+        "high": -117.20965148587727,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -334,
+        "deadlines": -1,
+        "false_alarms": 0
+      }
+    },
+    "servo": {
+      "rate": {
+        "n": 64,
+        "mean": -0.515625,
+        "low": -0.8355067742770845,
+        "high": -0.19574322572291541,
+        "wins": 26,
+        "losses": 26,
+        "passed": true,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": 0.1125,
+        "low": -0.07355130041460949,
+        "high": 0.2985513004146095,
+        "wins": 41,
+        "losses": 9,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": 0.1125,
+        "low": -0.07355130041460949,
+        "high": 0.2985513004146095,
+        "wins": 41,
+        "losses": 9,
+        "passed": false,
+        "failures": 0,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "ups": {
+      "rate": {
+        "n": 64,
+        "mean": 10.460156249999999,
+        "low": 2.3067917171250816,
+        "high": 18.613520782874915,
+        "wins": 26,
+        "losses": 31,
+        "passed": false,
+        "failures": 29,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -125.4296875,
+        "low": -139.31334977182192,
+        "high": -111.5460252281781,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -325,
+        "deadlines": -19,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -125.4296875,
+        "low": -139.31334977182192,
+        "high": -111.5460252281781,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -325,
+        "deadlines": -19,
+        "false_alarms": 0
+      }
+    },
+    "sensor": {
+      "rate": {
+        "n": 64,
+        "mean": 0.7078125000000003,
+        "low": -6.52582165656513,
+        "high": 7.94144665656513,
+        "wins": 35,
+        "losses": 24,
+        "passed": false,
+        "failures": 2,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -130.44921875,
+        "low": -142.13682569147613,
+        "high": -118.76161180852385,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -338,
+        "deadlines": 0,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -130.44921875,
+        "low": -142.13682569147613,
+        "high": -118.76161180852385,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -338,
+        "deadlines": 0,
+        "false_alarms": 0
+      }
+    },
+    "fleet": {
+      "rate": {
+        "n": 64,
+        "mean": -5.721875,
+        "low": -26.427765039873385,
+        "high": 14.984015039873384,
+        "wins": 37,
+        "losses": 27,
+        "passed": false,
+        "failures": -7,
+        "deadlines": -2,
+        "false_alarms": 0
+      },
+      "exposure": {
+        "n": 64,
+        "mean": -874.765625,
+        "low": -911.628315984726,
+        "high": -837.902934015274,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -2266,
+        "deadlines": -64,
+        "false_alarms": 0
+      },
+      "frozen": {
+        "n": 64,
+        "mean": -907.31640625,
+        "low": -944.5334486724228,
+        "high": -870.0993638275772,
+        "wins": 64,
+        "losses": 0,
+        "passed": true,
+        "failures": -2350,
+        "deadlines": -74,
+        "false_alarms": 0
+      }
+    },
+    "passed": false
+  }
+}

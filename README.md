@@ -126,7 +126,7 @@ The exposure policy passed the synthetic gate. Against the strongest rate-only c
 
 ### Neural maintenance and industrial replay (M12–M21)
 
-Read the [study results and limits](reports/cycle/README.md) and [evaluation protocol](reports/cycle/protocol.md). The opt-in neural policy uses a two-step vector chain to correct exposure regression. The original 512-pair comparison missed the target against exposure. A separate 2,048-pair replication with unchanged weights and thresholds passed all four tuned comparisons at equal output. Mean neural cost was 0.44 synthetic units lower than exposure, with a paired 95% interval from −0.61 to −0.26. **At matched thresholds the neural advantage remains unproven.** Performance regressed under unfamiliar cycling and nonlinear wear.
+Read the [study results and limits](reports/cycle/README.md) and [evaluation protocol](reports/cycle/protocol.md). The opt-in neural policy uses a two-step vector chain to correct exposure regression. The original 512-pair comparison missed the target against exposure. A separate 2,048-pair replication with unchanged weights and thresholds passed all four tuned comparisons at equal output. Mean neural cost was 0.44 synthetic units lower than exposure, with a paired 95% interval from −0.61 to −0.26. The original matched-threshold experiment was inconclusive. Performance regressed under unfamiliar cycling and nonlinear wear.
 
 The reports include sample-level CSVs, price sensitivity, missing telemetry, calibrated intervals, remaining life, changing wear rates and disk restart tests through 100,000 assets. The 100,000-asset limit requires an explicit profile and sufficient logical memory. The default stays at 1,024.
 
@@ -143,6 +143,21 @@ python3 scripts/study_report.py
 ```
 
 For independent historical replay, download the original [UCI MetroPT-3 archive](https://archive.ics.uci.edu/dataset/791/metropt+3+dataset). The [replay script](scripts/metro_replay.py) verifies its checksum. Run `python3 scripts/metro_replay.py target/metro.zip > target/metro.json`. The [historical report](reports/cycle/metro.json) includes prior input timestamps, reconstructed forecast times, incomplete days, reported maintenance dates, calibration and warning lead. The duty-based baseline alarmed on 48 of 50 scored later days. One reported failure onset was eligible. No field efficacy follows from that replay.
+
+### Adaptation, field evidence and fleet scale (M22–M32)
+
+The [results and reproduction guide](reports/next/README.md) includes the [evaluation protocol](reports/next/protocol.md), seed-level trials and memory traces. On 512 synthetic paired seeds the new neural correction beat exposure at a shared 0.97 threshold. It had three more failures than independently tuned exposure. A separate adaptive policy beat tuned rate and exposure on both unseen creep and fouling workloads, but missed gradual recovery. The interval rule increased cost and deadline misses. All live defaults remain unchanged.
+
+Independent wear validation is pending for all six equipment families. The industrial replay had five eligible turbine incidents and one eligible compressor incident. Turbine warning time fell by 2.5 hours at equal recall. These sparse results do not establish field performance.
+
+**Owner-run eight-hour soak on Linux.** Use a disk-backed checkout, keep the machine awake and preserve the output log. Streaming checkpoint verification reduced peak RSS from 1,314,312 to 317,804 KiB in the six-cycle audit. The short smoke test verified two restarts. The full 100,000-asset soak is pending.
+
+```sh
+cargo build --locked --release --example fleet_load
+TMPDIR="$PWD/target" target/release/examples/fleet_load soak > target/soak.jsonl
+```
+
+After a successful exit and 32 verified restarts, the final line must contain `"m23_pass":true`. Only then run the [experimental scale stages](reports/next/README.md#m23-and-m32-handoff). No fleet above 100,000 assets has been verified here.
 
 ### Other lab measurements
 
@@ -801,6 +816,6 @@ The test suite exercises catalog coverage, industry totals, downtime accounting,
 cargo fmt --check
 cargo clippy --locked --release --all-targets -- -D warnings
 cargo test --locked
-cargo test --locked --example lab
+cargo test --locked --example lab --example fleet_load
 node tests/workforce.cjs
 ```

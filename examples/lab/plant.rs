@@ -23,6 +23,7 @@ pub struct Load {
     demand: f64,
     damage: f64,
     nonlinear: bool,
+    fouling: bool,
     shock: [bool; 6],
     missing: [bool; 6],
     noise: [f64; 6],
@@ -39,6 +40,7 @@ pub fn workloads(seed: u64, n: usize) -> Vec<Load> {
         .map(|_| Load {
             damage: 1.,
             nonlinear: false,
+            fouling: false,
             demand: demand.gen_range(0.25..0.95),
             shock: propagate(
                 std::array::from_fn(|_| faults.gen_bool(0.006)),
@@ -66,7 +68,7 @@ pub struct Truth {
     pub failed: bool,
 }
 
-fn integrate(i: usize, mut state: f64, demand: f64, steps: usize) -> f64 {
+pub(super) fn integrate(i: usize, mut state: f64, demand: f64, steps: usize) -> f64 {
     // Linear drag, resistive outflow, Newton cooling, position servo,
     // RC charging and transducer lag, respectively.
     let target = ZERO[i] + SPAN[i] * demand;
@@ -93,7 +95,11 @@ impl Plant {
         self.wear = if load.shock[i] {
             1.
         } else {
-            let multiplier = load.damage
+            let multiplier = if load.fouling {
+                1.0 + 0.8 * (1. - (-(self.age as f64) / 40.).exp())
+            } else {
+                1.
+            } * load.damage
                 * if load.nonlinear {
                     1. + self.wear * self.wear
                 } else {
@@ -192,4 +198,52 @@ pub fn scenario(seed: u64, name: &str, severity: usize) -> Vec<Load> {
         }
     }
     loads
+}
+
+/// The onset is returned to the scorer separately, never inside a Reading.
+pub fn reserved(seed: u64, name: &str) -> (Vec<Load>, usize, usize) {
+    let mut rng = ChaCha12Rng::seed_from_u64(seed);
+    rng.set_stream(17);
+    let onset = rng.gen_range(250..550);
+    let mut loads = scenario(seed, name, if name == "drift" { 2 } else { 0 });
+    let mut last = 0.55;
+    for (h, l) in loads.iter_mut().enumerate() {
+        match name {
+            "abrupt" => l.damage = if h < onset { 1. } else { 1.5 },
+            "gradual" => l.damage = 1. + 0.5 * (h.saturating_sub(onset) as f64 / 240.).min(1.),
+            "creep" => {
+                l.demand = 0.79 + 0.12 * (h as f64 / 8.).sin();
+                l.damage = (0.55 * l.demand).exp();
+            }
+            "fouling" => {
+                last = (last + rng.gen_range(-0.08f64..0.08)).clamp(0.32, 0.86);
+                l.demand = last;
+                l.fouling = true;
+            }
+            "fatigue" => {
+                l.demand = 0.25 + 0.7 * (1. - ((h % 80) as f64 / 40. - 1.).abs());
+                l.damage = 1.25 + 0.6 * l.demand.powi(2);
+            }
+            "transient" => {
+                if h % 6 == 0 {
+                    last = rng.gen_range(0.15..0.98);
+                }
+                l.demand = last;
+                l.damage = 1.35;
+            }
+            _ => (),
+        }
+    }
+    if name == "transient" {
+        let mut previous = 0.55;
+        for l in &mut loads {
+            l.damage += 2. * (l.demand - previous).abs();
+            previous = l.demand;
+        }
+    }
+    (
+        loads,
+        onset,
+        onset + if name == "gradual" { 240 } else { 0 },
+    )
 }
