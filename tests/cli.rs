@@ -249,3 +249,70 @@ fn motor_discovers_the_changed_signal_and_resumes_mid_window() {
     assert!(log[239]["retired"].as_u64().unwrap() > 0);
     assert!(log[239]["window_rmse"].as_f64().unwrap() < 0.1);
 }
+
+#[test]
+fn comparison_reports_progress_and_reconciles_every_catalog_control() {
+    let output = Command::new(env!("CARGO_BIN_EXE_industry"))
+        .args(["simulate", "120", "42", "--compare"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let progress = String::from_utf8(output.stderr).unwrap();
+    assert!(progress.contains("Fleet 1/120 h"));
+    assert!(progress.contains("Fleet 60/120 h"));
+    assert!(progress.contains("Fleet 120/120 h"));
+    assert!(progress.lines().last().unwrap().starts_with("TOTAL"));
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let fleet = &result["fleet"];
+    let catalog = include_str!("../controls.csv").lines().skip(1);
+    let mut groups = std::collections::BTreeMap::new();
+    for line in catalog {
+        let mut columns = line.split(',');
+        let id = columns.next().unwrap();
+        let industry = columns.next().unwrap();
+        let detail = &fleet["by_control"][id];
+        assert_eq!(detail["industry"], industry);
+        let summary = &detail["summary"];
+        assert_eq!(
+            summary["parameters"],
+            detail["signals"].as_array().unwrap().len()
+        );
+        let group = groups.entry(industry).or_insert([0i64; 4]);
+        group[0] += 1;
+        group[1] += summary["parameters"].as_i64().unwrap();
+        for (index, policy) in ["fixed", "adaptive"].into_iter().enumerate() {
+            let hours = &summary[policy];
+            let worked = hours["work_hours"].as_i64().unwrap();
+            assert_eq!(
+                worked
+                    + hours["planned_downtime"].as_i64().unwrap()
+                    + hours["repair_downtime"].as_i64().unwrap(),
+                120
+            );
+            group[index + 2] += worked;
+        }
+    }
+    let check = |summary: &Value, [count, parameters, fixed, adaptive]: [i64; 4]| {
+        assert_eq!(summary["controls"], count);
+        assert_eq!(summary["parameters"], parameters);
+        assert_eq!(summary["fixed"]["work_hours"], fixed);
+        assert_eq!(summary["adaptive"]["work_hours"], adaptive);
+        assert_eq!(summary["recovered_work_hours"], adaptive - fixed);
+    };
+    assert_eq!(
+        groups.len(),
+        fleet["by_industry"].as_object().unwrap().len()
+    );
+    let mut total = [0; 4];
+    for (industry, group) in groups {
+        check(&fleet["by_industry"][industry], group);
+        for i in 0..4 {
+            total[i] += group[i];
+        }
+    }
+    check(&fleet["totals"], total);
+    assert_eq!(
+        total[0] as usize,
+        fleet["by_control"].as_object().unwrap().len()
+    );
+}

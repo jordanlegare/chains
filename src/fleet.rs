@@ -1,4 +1,5 @@
 //! Read-only fleet telemetry and synthetic lifecycle experiments.
+pub(crate) mod compare;
 mod discovery;
 mod simulation;
 use crate::{
@@ -278,11 +279,13 @@ fn available() -> Option<u64> {
 }
 
 struct Update {
+    review: Vec<String>,
     due: Vec<String>,
     row: Value,
 }
 impl Update {
     fn output(mut self) -> Value {
+        self.row["review"] = json!(self.review);
         self.row["due"] = json!(self.due);
         self.row
     }
@@ -491,12 +494,13 @@ impl Fleet {
                 && e.inputs.len() > skipped.len()
                 && j.task.threshold.is_some_and(|t| estimate >= t)
             {
-                review.push(id);
+                review.push(id.clone());
             }
         }
         let labels: Vec<_> = a.signals.iter().map(|s| s.key.as_str()).collect();
         let selected: Vec<_> = a.layer.neurons(&labels).map(|(k, _)| k).collect();
         Ok(Update {
+            review,
             due,
             row: json!({
                 "asset": e.asset, "control": a.control, "classification": classification,
@@ -504,7 +508,7 @@ impl Fleet {
                 "trained": e.wear.is_some(), "samples": a.layer.samples,
                 "window_rmse": a.layer.last_rmse, "selected": selected,
                 "discovered": discovered, "skipped": skipped, "inputs": labels.len(),
-                "review": review, "unchecked": unchecked, "completed": e.completed,
+                "unchecked": unchecked, "completed": e.completed,
                 "next_due": a.jobs.values().map(|j|j.due).min(),
                 "estimated_bytes": self.used, "available_bytes": free, "pressure": pressure
             }),

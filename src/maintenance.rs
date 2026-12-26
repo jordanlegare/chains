@@ -662,11 +662,50 @@ fn stream<R: std::io::BufRead>(
     )
 }
 
+fn compare(cfg: &Config) -> Result<()> {
+    let mut progress = std::io::stderr().lock();
+    writeln!(
+        progress,
+        "Comparing pump policies and catalog controls over {} hours (seed {})",
+        cfg.hours, cfg.seed
+    )?;
+    let mut pump = |fixed| {
+        run(cfg, fixed, |record| {
+            let elapsed = record.hour + 1;
+            if elapsed == cfg.hours || (cfg.hours >= 1000 && elapsed % cfg.hours.div_ceil(10) == 0)
+            {
+                writeln!(
+                    progress,
+                    "Pump {} {elapsed}/{} h",
+                    if fixed { "fixed" } else { "adaptive" },
+                    cfg.hours
+                )?;
+            }
+            Ok(())
+        })
+    };
+    let adaptive = pump(false)?;
+    let fixed = pump(true)?;
+    let fleet = crate::fleet::compare::run(cfg.hours as u64, cfg.seed, &mut progress)?;
+    let result = json!({
+        "adaptive":adaptive.summary(cfg),
+        "fixed":fixed.summary(cfg),
+        "fleet":&fleet
+    });
+    let mut out = std::io::BufWriter::new(std::io::stdout().lock());
+    serde_json::to_writer_pretty(&mut out, &result)?;
+    writeln!(out)?;
+    out.flush()?;
+    fleet.print(&mut progress)
+}
+
 pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
     let usage =
-        "Usage: industry simulate [hours] [seed] [--fixed | --compare | --report | --stream] [--state FILE] [--config FILE]";
+        "Usage: industry simulate [hours] [seed] [--fixed | --compare | --world | --report | --stream] [--state FILE] [--config FILE]";
     let mut state = None;
     let mut mode = String::new();
+    let mut world = false;
+    let mut configured = false;
     let mut numbers = vec![];
     let mut cfg = Config::default();
     while let Some(arg) = args.next() {
@@ -675,7 +714,12 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
                 ensure!(state.is_none(), "{usage}");
                 state = Some(std::path::PathBuf::from(args.next().context(usage)?));
             }
+            "--world" => {
+                ensure!(!world, "{usage}");
+                world = true;
+            }
             "--config" => {
+                configured = true;
                 let file = args.next().context(usage)?;
                 cfg = serde_yaml::from_str(
                     &std::fs::read_to_string(&file)
@@ -708,6 +752,17 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
         "--state supports CSV simulations or --stream"
     );
     cfg.validate()?;
+    if world {
+        ensure!(
+            matches!(mode.as_str(), "" | "--compare") && !configured && state.is_none(),
+            "Usage: industry simulate [hours] [seed] --world"
+        );
+        return crate::fleet::compare::world::run(
+            cfg.hours as u64,
+            cfg.seed,
+            std::io::stdout().lock(),
+        );
+    }
     if mode == "--stream" {
         return stream(
             || std::io::stdin().lock(),
@@ -719,17 +774,7 @@ pub fn cli(mut args: impl Iterator<Item = String>) -> Result<()> {
     let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build()?;
     pool.install(|| match mode.as_str() {
         "--report" => report(&cfg, std::io::BufWriter::new(std::io::stdout().lock())),
-        "--compare" => {
-            let adaptive = run(&cfg, false, |_| Ok(()))?;
-            let fixed = run(&cfg, true, |_| Ok(()))?;
-            println!(
-                "{}",
-                serde_json::to_string_pretty(
-                    &json!({"adaptive":adaptive.summary(&cfg),"fixed":fixed.summary(&cfg)})
-                )?
-            );
-            Ok(())
-        }
+        "--compare" => compare(&cfg),
         _ => {
             let stats = simulate(&cfg, mode == "--fixed", std::io::stdout(), state)?;
             eprintln!("{}", stats.summary(&cfg));

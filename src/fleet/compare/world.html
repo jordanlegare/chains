@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chains · Global control atlas</title>
+<style>
+:root{--ink:#102b40;--sub:#53697a;--sea:#006e68;--line:#d7e1e4;--red:#ae4627;--bg:#f3f6f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,nav{max-width:1380px;margin:auto;padding:0 4%}header{background:#102b40;color:white}
+nav,.flex,.row,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row,nav{justify-content:space-between}
+nav{min-height:60px;padding-block:10px}strong.logo{font-size:17px;letter-spacing:.17em}
+.tag,small,.eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.tag{color:#90e0ce;border-left:1px solid #476070;padding-left:16px}
+main{padding-bottom:36px}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,39px);letter-spacing:-.045em;line-height:1.18}
+h2{font-size:19px;letter-spacing:-.025em}h3{font-size:16px}p,.sub,small{color:var(--sub)}p{margin-top:5px;font-size:14px}
+.intro{margin:26px 0 19px}.eyebrow{color:var(--sea);display:block;margin-bottom:5px}
+button,select,input{color:inherit;background:white;border:1px solid #cbd7da;border-radius:7px;padding:9px 12px;font:inherit;font-size:13px;max-width:100%;min-width:0}
+select{max-width:235px}button,select{cursor:pointer}button:hover{background:#edf6f6}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #18ab9d}
+button{font-weight:600}.dark{background:var(--ink);color:white;border-color:var(--ink)}.dark:hover{background:#20526b}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:21px 23px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:19px 0;margin:15px 0}
+.metric{padding:0 22px;border-right:1px solid var(--line)}.metric:last-child{border:0}
+.metric b{display:block;font-size:clamp(22px,2.6vw,35px);line-height:1.35;letter-spacing:-.04em}
+.metric div,.tiny{font-size:12.5px;color:var(--sub)}.pos{color:var(--sea)}.neg{color:var(--red)}
+.panels{display:grid;grid-template-columns:1.85fr 1fr;gap:15px;margin-bottom:15px}.mapcard{min-width:0;display:flex;flex-direction:column}
+#map{width:100%;margin:auto;display:block;max-height:386px;overflow:visible}
+#map path{stroke:white;stroke-width:.75;stroke-linejoin:round}#map path[data-id]{cursor:pointer}
+#map path[data-id]:hover,#map path.active{stroke:var(--ink);stroke-width:2.5;fill:#f3c453}
+.legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--sub)}
+.legend i{display:inline-block;width:18px;height:11px;border-radius:2px;margin-left:6px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:white;max-width:260px;font-size:13px;padding:10px 14px;border-radius:8px;z-index:2}
+.policy{margin:16px 0;font-size:14px}.bar{height:9px;border-radius:3px;background:#eef2f4;margin-top:7px;overflow:hidden}
+.bar div{height:100%;border-radius:3px}.callout{background:#edf6f4;border-radius:8px;padding:13px 15px;margin:15px 0}
+.callout b{font-size:21px}.callout p{font-size:13px}hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.tabs{margin:17px 0 12px;gap:5px}.tabs button{border-color:transparent;background:transparent;color:var(--sub)}
+.tabs button[aria-pressed=true]{background:#e2f1ef;color:#025c55}
+.scroll{overflow:auto;max-height:535px}table{width:100%;border-collapse:separate;border-spacing:0;text-align:right;font-size:13px;white-space:nowrap}
+td,th{padding:11px 10px;border-bottom:1px solid #e7eeef}th{position:sticky;top:0;background:#f2f6f7;color:var(--sub);font-size:12px}
+th button,td button{padding:0;border:0;background:none;font-size:inherit}td button{color:var(--sea);text-decoration:underline;text-underline-offset:3px}
+th:first-child,td:first-child{text-align:left}tbody tr:hover{background:#f7fbfa}tfoot td{position:sticky;bottom:0;background:#eaf2f3;font-weight:bold}
+details{margin-top:15px}summary{cursor:pointer;font-weight:650}details h3{margin-top:18px}details p{max-width:102ch}a{color:var(--sea)}
+#examples{margin-top:14px;line-height:1.8}#examples span{display:inline-block;border-radius:5px;background:#eef3f5;margin:2px;padding:3px 8px;font-size:12px}
+footer{padding-top:15px}#scope{margin:0 auto 0 0}#meta{color:#c9dce6;font-size:13px}
+@media(max-width:960px){.panels{grid-template-columns:1fr}.metric{padding:0 12px}.card:not(.metrics){padding:17px}.metric small{letter-spacing:0}.intro{margin-top:18px}}
+@media(max-width:650px){.metrics{grid-template-columns:1fr 1fr;row-gap:16px}.metric:nth-child(2){border:0}select{width:100%;max-width:none}.filters{display:grid;grid-template-columns:1fr}.metric b{font-size:24px}.tag{font-size:10px}#meta{font-size:12px}.legend i{width:11px;margin-left:1px}.intro p{font-size:13px}.scroll{max-height:440px}}
+@media print{body{background:white}nav,.filters,.tabs,button#export,#search{display:none}.scroll{max-height:none;overflow:visible}td,th{font-size:9px;padding:4px}.panels{grid-template-columns:1.6fr 1fr}.card{break-inside:avoid}.ledger{break-inside:auto}.bar{print-color-adjust:exact}tfoot td,th{position:static}}
+</style></head>
+<body><header><nav><div class="flex"><svg width="32" height="30" viewBox="0 0 32 30" fill="none" stroke="#80e3ce" stroke-width="3.2"><g transform="rotate(-38 16 15)"><rect x="1" y="9" width="19" height="12" rx="6"/><rect x="12" y="9" width="19" height="12" rx="6"/></g></svg><strong class="logo">CHAINS</strong><span class="tag">Simulation report</span></div><span id="meta"></span></nav></header>
+<main><div class="row intro"><div><h1>Global control atlas</h1><p>Simulated equipment availability across industries. Employment data sizes the sample. All controls and hours are modeled.</p></div><button id="methods">Methods &amp; sources ↓</button></div>
+<div class="row filters"><h2 id="scope">Worldwide</h2><select id="country" aria-label="Country or territory"><option value="">All economies</option></select><select id="sector" aria-label="Industry"><option value="">All industries</option></select><button id="reset">Reset filters</button></div>
+<section class="card metrics" id="metrics" aria-live="polite"></section>
+<div class="panels"><section class="card mapcard">
+<div class="row"><h2>Hours recovered per 1,000 scheduled</h2><select id="baseline" aria-label="Map comparison"><option value="fixed">Chains vs fixed</option><option value="condition">Chains vs condition</option></select></div>
+<p class="tiny">Select a country to inspect its industries. The map keeps all economies in view.</p>
+<svg viewBox="0 0 1080 430" id="map" role="img" aria-label="World map of modeled differences per thousand equipment-hours"></svg>
+<div class="row"><div id="legend" class="legend"></div><span id="mapNote" class="tiny"></span></div></section>
+<section class="card"><h2>Downtime by policy</h2><p class="tiny">Equipment-hours offline · shorter is better</p>
+<div id="policies"></div><div class="callout" id="effect"></div>
+<div id="learning"></div></section></div>
+<section class="card ledger"><div class="row"><h2>Results explorer</h2><div class="flex"><input id="search" aria-label="Search results" type="search" placeholder="Find a row"><button class="dark" id="export">Export CSV ↓</button></div></div>
+<div class="tabs" id="tabs"><button data-mode="country">Economies</button><button data-mode="sector">Industries</button><button data-mode="pair">Country × industry</button></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody><tfoot id="foot"></tfoot></table></div>
+<p class="tiny" id="rowNote"></p><div id="examples"></div></section>
+<details class="card" id="features"><summary>Control types and kernel inputs</summary><p>Each simulated control has its own learner. Parameters count channels admitted per control. Many are derived from the same synthetic signals. They are neither independent sensors nor neural weight counts.</p><div id="inputs"></div></details>
+<details class="card" id="method"><summary>Methods, limitations &amp; data sources</summary>
+<h3>What the sample represents</h3>
+<p>Each economy uses its most recent complete annual sector breakdown through 2024. We use ILO modeled employment, including imputed data, for both sexes across ISIC Rev. 4 sections A–S. Households and extraterritorial organizations are excluded. Each positive cell gets one synthetic control plus one for every million employed people, rounded down. This gives small sectors representation and overweights them relative to a proportional sample.</p>
+<p>Equipment types cycle through a manually curated sector list from a seeded starting point. Country codes set the random sequence. Economic activity influences sample size only. No local reliability, infrastructure inventory, workplace or national productivity data enters the plant equations. Research equipment includes aerospace test analogues. These scenarios do not establish actual deployments, labor savings, country performance or a global installed base.</p>
+<h3>Three policies on the same synthetic demand</h3>
+<p>Each paired trial uses a shared demand phase, one of six response families and accumulating wear. Fixed maintenance takes one hour after 96 operating hours. Wear reaching 100% triggers eight repair hours instead. Condition adds observations every 24 simulation hours while running, servicing at 70% wear. Chains adds a separate adaptive learner per control. It predicts before learning, updates only on observation and adds eight drift features at hour 12. Four labels form a scoring window. The layer can select up to eight inputs.</p>
+<p>Between inspections, Chains can request earlier service after four labels if measured wear since service is at least 50%, predicted wear is at least 70%, and extrapolating predicted wear per running hour reaches failure by the next inspection or planned stop. This experimental rule applies only here. Service clears simulated wear. Downtime starts the next hour and stops at the simulation boundary.</p>
+<h3>Denominators and interpretation</h3>
+<p>Work hours are the sum of online hours across controls. Recovered hours equal Chains work hours minus fixed work hours. The model comparison subtracts condition-only work hours instead. Each rate divides the signed difference by controls × simulated duration, then multiplies by 1,000. Ratios use summed hours. Negative results mean lost time. The map follows the industry filter and its own baseline. The other results always display both comparisons. No uncertainty interval or real-world validation is implied.</p>
+<h3>Sources and attribution</h3>
+<p><a href="https://ilostat.ilo.org/data/bulk/">ILO, ILOSTAT</a> · EMP_2EMP_SEX_ECO_NB_A, SEX_T, ECO_ISIC4_A–S. Extracted and adapted into a simulated sample by Chains under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The ILO has not endorsed this analysis. <a href="https://www.ilo.org/rights-and-permissions">ILO terms</a>. Sector labels abbreviated from <a href="https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_4_publication_English.pdf">UN ISIC Rev. 4</a>.</p>
+<p>Economy labels adapted from <a href="https://data.worldbank.org/indicator/NV.IND.MANF.CD">World Bank country metadata</a> with a Taiwan label supplied separately. Generalized map from <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a>, 1:110m, public domain. Some small territories appear only in the table. Boundaries are illustrative.</p><p id="vintages"></p>
+</details><footer class="tiny">Chains · Offline simulation · No device connections or live operational instructions</footer></main>
+<noscript>Enable JavaScript to explore this offline report. No internet connection is needed.</noscript><div id="tip" hidden></div>
+<script>
+"use strict";
+const data=/*DATA*/
+const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US'), signed=n=>(n>0?'+':'')+fmt(n);
+const color=n=>n<0?'neg':n>0?'pos':'';
+const cells=data.countries.flatMap(c=>c.rows.map(r=>({...r,iso:c.iso,country:c.name,year:c.year,industry:data.sectors[r.sector].sector,count:Object.values(r.controls).reduce((a,b)=>a+b,0)})));
+const fields=['employment','count','parameters','fixed','condition','chains','updates','selected','requests'];
+function sum(rows){
+ const a=Object.fromEntries(fields.map(k=>[k,0]));
+ for(const row of rows)for(const k of fields)a[k]+=row[k];
+ a.gain=a.chains-a.fixed;a.model=a.chains-a.condition;a.total=a.count*data.hours;
+ a.rate=a.total?1000*a.gain/a.total:0;return a;
+}
+function group(rows,key){
+ const result=new Map();
+ for(const r of rows){const k=key(r);if(!result.has(k))result.set(k,[]);result.get(k).push(r)}
+ return [...result].map(([label,list])=>({...sum(list),label,first:list[0],list}));
+}
+function download(name,content){
+ const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('meta').textContent=fmt(data.hours)+' hours per control   /   Seed '+data.seed;
+for(const c of [...data.countries].sort((a,b)=>a.name.localeCompare(b.name)))$('country').add(new Option(c.name,c.iso));
+data.sectors.forEach((s,i)=>$('sector').add(new Option(s.code+' · '+s.sector,i)));
+$('vintages').textContent='Employment reference years use 2024 except '+data.countries.filter(c=>c.year!==2024).map(c=>c.name+' ('+c.year+')').join(', ')+'.';
+const baseChannels=data.channels.slice(0,16),extra=data.channels.slice(16);
+$('inputs').innerHTML='<h3>Shared inputs</h3><p>'+baseChannels.join(' · ')+'</p><h3>Drift inputs from hour 12</h3><p>'+extra.join(' · ')+'</p>'+
+ data.families.map(([k,names])=>'<h3>'+k[0].toUpperCase()+k.slice(1)+' proxies</h3><p>'+names.join(' · ')+'</p>').join('');
+let mode='country',sort='gain',direction=-1,visible=[],current=[];
+function metric(label,value,caption,cls=''){
+ return '<div class="metric"><small>'+label+'</small><b class="'+cls+'">'+value+'</b><div>'+caption+'</div></div>';
+}
+function stats(rows){
+ const a=sum(rows),types=new Map();
+ for(const r of rows)for(const [k,v] of Object.entries(r.controls))types.set(k,(types.get(k)||0)+v);
+ const countries=new Set(rows.map(r=>r.iso)).size,sectors=new Set(rows.map(r=>r.sector)).size;
+ $('metrics').innerHTML=metric('Recovered hours',signed(a.gain),signed(+a.rate.toFixed(2))+' per 1,000 vs fixed',color(a.gain))+
+ metric('Sampled controls',fmt(a.count),types.size+' control types')+
+ metric('Input parameters',fmt(a.parameters),fmt(a.selected)+' active at finish')+
+ metric('Learning updates',fmt(a.updates),countries+' economies · '+sectors+' industries');
+ const policies=[['Fixed schedule',a.total-a.fixed,'#8299ab'],['Condition only',a.total-a.condition,'#407598'],['Chains',a.total-a.chains,'#07847b']];
+ const max=Math.max(1,...policies.map(p=>p[1]));
+ $('policies').innerHTML=policies.map(([name,n,c])=>'<div class="policy"><div class="row">'+name+'<strong>'+fmt(n)+' h</strong></div><div class="bar"><div style="background:'+c+';width:'+n/max*100+'%"></div></div></div>').join('');
+ $('effect').innerHTML='<small>Chains vs condition only</small><div><b class="'+color(a.model)+'">'+signed(a.model)+' h</b></div><p>Model-based decisions '+(a.model===0?'made no net change.':a.model>0?'added operating time.':'cost operating time.')+' Condition checks alone recovered '+signed(a.condition-a.fixed)+' h vs fixed.</p>';
+ $('learning').innerHTML=[['Scheduled control-hours',a.total],['Chains work hours',a.chains],['Model service requests',a.requests]].map(([label,value])=>'<div class="row tiny"><span>'+label+'</span><strong>'+fmt(value)+'</strong></div>').join('');
+ $('examples').innerHTML='<small>Control mix · current filters</small><br>'+[...types].sort((a,b)=>b[1]-a[1]).map(([name,num])=>'<span title="'+data.controls[name].family+' · feedback: '+data.controls[name].feedback+'">'+name+' × '+num+'</span>').join('');
+}
+const paths=new Map();
+for(const [iso,d] of Object.entries(outlines)){
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+ p.setAttribute('d',d);p.setAttribute('fill-rule','evenodd');$('map').append(p);paths.set(iso,p);
+}
+function hideTip(){$('tip').hidden=true}
+function drawMap(rows){
+ const key=$('baseline').value;
+ const scoped=new Map(group(rows,r=>r.iso).map(r=>[r.label,r]));
+ const delta=a=>1000*(a.chains-a[key])/a.total;
+ const values=[...scoped.values()].map(delta);
+ const peak=Math.max(.1,...values.map(Math.abs)),step=peak/3;
+ const colors=['#b65330','#eaad7b','#dae4df','#a3dad0','#3da79b','#00665f'];
+ const pick=n=>colors[n < -step?0:n<0?1:n===0?2:n<step?3:n<2*step?4:5];
+ for(const [iso,p] of paths){
+  const a=scoped.get(iso);p.classList.toggle('active',iso===$('country').value);
+  p.setAttribute('fill',a?pick(delta(a)):'#e2e7ea');
+  if(!a){delete p.dataset.id;p.onmousemove=p.onclick=null;continue}
+  p.dataset.id=iso;p.onclick=()=>select(iso,$('sector').value,'sector');
+  p.onmousemove=ev=>{
+   const el=$('tip');el.textContent=a.first.country+' · '+signed(+delta(a).toFixed(2))+' h / 1,000 · '+fmt(a.count)+' controls';
+   el.hidden=false;el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth-8,ev.clientX+14))+'px';el.style.top=ev.clientY+12+'px';
+  };
+  p.onmouseleave=hideTip;
+ }
+ const n=x=>Number(x.toPrecision(2));
+ $('legend').innerHTML=['< −'+n(step),'Loss','Even','Gain','≥ '+n(step),'≥ '+n(2*step)].map((k,i)=>'<i style="background:'+colors[i]+'"></i>'+k).join('');
+ $('mapNote').textContent='Gray · no sample';
+}
+function columns(){
+ const cols=[['label',mode==='country'?'Economy':mode==='sector'?'Industry':'Economy / industry']];
+ if(mode!=='sector')cols.push(['year','Year']);
+ return cols.concat([['count','Controls'],['parameters','Parameters'],['fixed','Fixed h'],['condition','Condition h'],['chains','Chains h'],['gain','vs fixed h'],['model','vs condition h'],['rate','h / 1,000']]);
+}
+function table(){
+ const key=mode==='pair'?r=>r.country+' / '+r.industry:mode==='sector'?r=>r.industry:r=>r.country;
+ const q=$('search').value.trim().toLowerCase();
+ visible=group(current,key).map(a=>({...a,year:a.first.year})).filter(r=>(r.label+' '+(mode==='sector'?'':r.first.iso)).toLowerCase().includes(q));
+ visible.sort((a,b)=>direction*(sort==='label'?a.label.localeCompare(b.label):a[sort]-b[sort])||a.label.localeCompare(b.label));
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ const cols=columns();
+ $('head').innerHTML='<tr>'+cols.map(([k,title])=>'<th><button data-sort="'+k+'">'+title+(sort===k?(direction===1?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr>';
+ function render(r,i){
+ return '<tr>'+cols.map(([k])=>{
+  if(k==='label')return '<td>'+(i===undefined?'Filtered total':'<button data-row="'+i+'">'+r.label+'</button>')+'</td>';
+  if(k==='year')return '<td>'+(r.year||'')+'</td>';
+  if(['model','rate','gain'].includes(k))return '<td class="'+color(r[k])+'">'+signed(k==='rate'?+r[k].toFixed(2):r[k])+'</td>';
+  return '<td>'+fmt(r[k])+'</td>';
+ }).join('')+'</tr>';
+ }
+ $('body').innerHTML=visible.map(render).join('');
+ $('foot').innerHTML=render(sum(visible));
+ $('rowNote').textContent=fmt(visible.length)+' rows · Year refers to employment estimates. Select a row to filter the full report. Search filters this table. CSV exports the underlying country × industry rows.';
+ $('body').parentElement.parentElement.scrollTop=0;
+}
+function refresh(){
+ const country=$('country').value,sector=$('sector').value;
+ const rows=cells.filter(r=>sector===''||r.sector===+sector);
+ current=rows.filter(r=>!country||r.iso===country);
+ $('scope').textContent=(country?$('country').selectedOptions[0].text:'Worldwide')+(sector!==''?' / '+data.sectors[sector].sector:'');
+ stats(current);drawMap(rows);table();
+}
+function select(country,sector,next){
+ hideTip();$('country').value=country;$('sector').value=sector;mode=next;sort='gain';direction=-1;$('search').value='';refresh();
+}
+$('country').onchange=()=>select($('country').value,$('sector').value,$('country').value?'sector':'country');
+$('sector').onchange=()=>select($('country').value,$('sector').value,'country');
+$('baseline').onchange=refresh;
+$('reset').onclick=()=>{$('baseline').value='fixed';select('','','country')};
+$('tabs').onclick=e=>{if(e.target.dataset.mode)select($('country').value,$('sector').value,e.target.dataset.mode)};
+$('head').onclick=e=>{const k=e.target.dataset.sort;if(k){direction=k===sort?-direction:k==='label'?1:-1;sort=k;table()}};
+$('body').onclick=e=>{
+ const a=visible[e.target.dataset.row];if(!a)return;
+ select(mode==='sector'?$('country').value:a.first.iso,mode==='country'?$('sector').value:String(a.first.sector),mode==='country'?'sector':mode==='sector'?'country':'pair');
+ $('scope').scrollIntoView({block:'start'});
+};
+$('search').oninput=table;
+$('methods').onclick=()=>{$('method').open=true;$('method').scrollIntoView()};
+$('export').onclick=()=>{
+ const text=[['Economy','ISO','Employment year','Industry','ILO employment','Controls','Parameters','Updates','Selected','Model requests','Fixed h','Condition h','Chains h','vs fixed h','vs condition h','vs fixed per 1000','Control mix']];
+ for(const group of visible)for(const r of group.list){
+  text.push([r.country,r.iso,r.year,r.industry,r.employment,r.count,r.parameters,r.updates,r.selected,r.requests,r.fixed,r.condition,r.chains,r.chains-r.fixed,r.chains-r.condition,1000*(r.chains-r.fixed)/(r.count*data.hours),Object.entries(r.controls).map(([k,v])=>k+' × '+v).join(' | ')]);
+ }
+ download('chains-world.csv',text.map(line=>line.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'));
+};
+refresh();
+</script></body></html>

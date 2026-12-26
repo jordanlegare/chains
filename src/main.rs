@@ -141,7 +141,7 @@ impl Config {
 
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
-    let usage = "Usage: industry fleet catalog|simulate|live|status ... | industry live PROFILE --state FILE | industry simulate [hours] [seed] [--fixed | --compare | --report | --stream] [--state FILE] [--config FILE] | industry create [config.yaml] | industry run [config.yaml] [--trace] | industry save|restore FILE [config.yaml]";
+    let usage = "Usage: industry fleet catalog|simulate|live|status ... | industry live PROFILE --state FILE | industry simulate [hours] [seed] [--fixed | --compare | --world | --report | --stream] [--state FILE] [--config FILE] | industry create [config.yaml] | industry run [config.yaml] [--trace] | industry save|restore FILE [config.yaml]";
     let trigger = args.next().context(usage)?;
     if trigger == "fleet" {
         return fleet::cli(args);

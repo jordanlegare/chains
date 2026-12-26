@@ -1,0 +1,20 @@
+code,sector,controls
+A,Agriculture · forestry · fishing,irrigator harvester vent saw pump aerator grain-dryer feeder aquaculture-oxygen
+B,Mining · extraction,crusher hoist compressor winch conveyor drill mud-pump shaker
+C,Manufacturing,valve exchanger agitator kiln mill furnace spindle servo gripper welder press extruder loom dryer filler oven refrigerator cleanroom stage motor plc lathe mixer grinder palletizer reflow-oven laser-cutter tensioner separator
+D,Electricity · gas · steam,sluice wind-pitch tracker inverter transformer relay compressor turbine generator boiler switchgear
+E,Water · waste · remediation,pump aerator filter valve sorter clarifier blower compactor
+F,Construction,hoist crane winch motor mixer excavator paver batcher
+G,Trade · vehicle repair,freezer conveyor charger lift checkout-scale air-compressor
+H,Transport · storage,conveyor sorter crane freezer charger traction switch rudder thruster ballast landing-gear flap brake reefer baggage-drive
+I,Hospitality · food service,oven chiller refrigerator dishwasher hood-fan laundry-drive
+J,Information · communications,fan ups dish amplifier network-cooling fiber-monitor
+K,Finance · insurance,ups chiller cash-sorter access-gate
+L,Real estate,chiller damper elevator vent heat-pump lighting
+M,Science · engineering,mount reaction-wheel solar-array radiator circulator rover-drive sample-arm cryocooler power-bus sensor stage shaker calibration-rig
+N,Facilities · support services,fan motor damper scrubber lift
+O,Public administration,elevator pump lighting access-gate ups
+P,Education,vent projector fume-hood chiller sensor
+Q,Health · social care,ups damper chiller elevator laundry-drive lighting
+R,Arts · recreation,stage-lift amplifier projector pool-filter lighting
+S,Other services · repair,generic motor laundry-drive air-compressor lift

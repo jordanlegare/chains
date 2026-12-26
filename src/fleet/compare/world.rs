@@ -1,0 +1,423 @@
+//! A bounded, offline panel of independent synthetic equipment trials.
+//! Employment sizes the sample. It is never converted into installed assets or labour savings.
+use super::*;
+use rayon::prelude::*;
+
+const SECTORS: &[u8] = include_bytes!("../../../data/sectors.csv");
+const ACTIVITY: &[u8] = include_bytes!("../../../data/activity.csv");
+const PERIOD: u64 = 24;
+const BASE: usize = 24;
+const WIDTH: usize = 32;
+
+// Labels and feature order match the per-family block in History::features.
+const FAMILIES: [(Family, [&str; 8]); 6] = [
+    (
+        Family::Rotary,
+        [
+            "speed slip",
+            "torque load",
+            "shaft power",
+            "kinetic change",
+            "drag",
+            "vibration",
+            "overspeed",
+            "load inertia",
+        ],
+    ),
+    (
+        Family::Fluid,
+        [
+            "head",
+            "pressure loss",
+            "hydraulic power",
+            "flow ratio",
+            "surge",
+            "restriction",
+            "flow deficit",
+            "line loading",
+        ],
+    ),
+    (
+        Family::Thermal,
+        [
+            "heat input",
+            "cooling loss",
+            "thermal lag",
+            "heat flux",
+            "thermal shock",
+            "heat debt",
+            "overshoot",
+            "stored heat",
+        ],
+    ),
+    (
+        Family::Motion,
+        [
+            "travel",
+            "acceleration",
+            "tracking effort",
+            "backlash",
+            "remaining stroke",
+            "reversal",
+            "braking load",
+            "drive effort",
+        ],
+    ),
+    (
+        Family::Power,
+        [
+            "load current",
+            "resistive loss",
+            "voltage drop",
+            "apparent load",
+            "ripple",
+            "headroom",
+            "surge",
+            "conversion loss",
+        ],
+    ),
+    (
+        Family::Sensing,
+        [
+            "bias",
+            "residual energy",
+            "noise",
+            "saturation",
+            "sensitivity",
+            "lag",
+            "response ratio",
+            "zero offset",
+        ],
+    ),
+];
+
+#[derive(Deserialize, Serialize)]
+struct Sector {
+    code: String,
+    sector: String,
+    controls: String,
+}
+
+#[derive(Serialize)]
+struct Country {
+    iso: String,
+    name: String,
+    year: u16,
+    rows: Vec<Cell>,
+}
+#[derive(Default, Serialize)]
+struct Cell {
+    sector: usize,
+    employment: u64,
+    controls: Map<usize>,
+    parameters: u64,
+    updates: u64,
+    selected: u64,
+    requests: u64,
+    fixed: u64,
+    condition: u64,
+    chains: u64,
+}
+
+// The channels are dimensionless transforms of simulated state, not
+// independent measurements. New drift diagnostics become available at hour 12.
+#[derive(Default)]
+struct History {
+    command: f64,
+    feedback: f64,
+    error: f64,
+    mean: f64,
+    load: f64,
+    velocity: f64,
+}
+impl History {
+    fn features(&mut self, raw: &Map<f64>, control: &Control, age: u64) -> [f64; WIDTH] {
+        let u = raw["demand"];
+        let y = raw[&control.feedback];
+        let s = raw["stress"];
+        let e = u - y;
+        let du = u - self.command;
+        let dy = y - self.feedback;
+        self.mean += 0.2 * (e - self.mean);
+        self.load += 0.1 * (s - self.load);
+        let mut x = [0.; WIDTH];
+        x[..16].copy_from_slice(&[
+            u,
+            y,
+            s,
+            e,
+            e.abs(),
+            du,
+            dy,
+            e - self.error,
+            self.mean,
+            self.load,
+            u * y,
+            s * s,
+            y * y,
+            (u - self.feedback).abs(),
+            age as f64 / INTERVAL as f64,
+            (y - self.command).abs(),
+        ]);
+        let ratio = y / u;
+        let accel = dy - self.velocity;
+        x[16..BASE].copy_from_slice(&match control.family {
+            Family::Rotary => [
+                e / u,
+                s * y,
+                s * y * y,
+                dy * (y + self.feedback),
+                y.powi(3),
+                accel.abs() * s,
+                (-e).max(0.),
+                self.load * dy,
+            ],
+            Family::Fluid => [
+                u * u,
+                e * y,
+                u * u * y,
+                ratio,
+                dy.abs() * u,
+                e.abs() / u,
+                e.max(0.),
+                self.load * y,
+            ],
+            Family::Thermal => [
+                s * u,
+                y * (1. - u),
+                self.mean * e,
+                s * dy,
+                du.abs() * e.abs(),
+                self.mean.max(0.),
+                (-e).max(0.),
+                y * self.load,
+            ],
+            Family::Motion => [
+                dy.abs(),
+                accel,
+                e * s,
+                (du - dy).abs(),
+                1. - y,
+                (-self.velocity * dy).max(0.),
+                (-dy * s).max(0.),
+                du * s,
+            ],
+            Family::Power => [
+                s / u,
+                (s / u).powi(2),
+                e / u,
+                s * y,
+                accel.abs(),
+                1. - y,
+                dy.max(0.) * s,
+                s * e.abs(),
+            ],
+            Family::Sensing => [
+                e - self.mean,
+                e * e,
+                accel.abs(),
+                y.max(0.8) - 0.8,
+                dy / (0.1 + du.abs()),
+                self.mean - e,
+                ratio,
+                e * (1. - u),
+            ],
+        });
+        self.velocity = dy;
+        if let Some(&d) = raw.get("drift") {
+            x[BASE..].copy_from_slice(&[
+                d,
+                d * d,
+                d * s,
+                d * u,
+                d * y,
+                d * e,
+                d * self.load,
+                d * du.abs(),
+            ]);
+        }
+        self.command = u;
+        self.feedback = y;
+        self.error = e;
+        x
+    }
+}
+
+fn trial(c: &Control, hours: u64, phase: usize, cell: &mut Cell) {
+    let mut fixed = Machine::default();
+    let mut condition = Machine::default();
+    let mut chains = Machine::default();
+    let mut history = History::default();
+    let mut learner = Layer::new(BASE);
+    let growth = Growth {
+        window: 4,
+        capacity: 8,
+        rate: 0.35,
+        grow_rmse: 0.04,
+        ..Growth::default()
+    };
+    let mut width = BASE;
+    let mut measured = 0.;
+    for h in 0..hours {
+        if fixed.step(h, phase, c).is_some() {
+            fixed.schedule(false);
+        }
+        let inspect = h.is_multiple_of(PERIOD);
+        if condition.step(h, phase, c).is_some() {
+            condition.schedule(inspect && condition.plant.wear >= THRESHOLD);
+        }
+        let Some(raw) = chains.step(h, phase, c) else {
+            measured = 0.;
+            history = History::default();
+            continue;
+        };
+        if h >= 12 && width == BASE {
+            width = WIDTH;
+            learner.extend_inputs(width);
+        }
+        let values = history.features(&raw, c, chains.running);
+        let x = &values[..width];
+        let prediction = learner.predict(x);
+        let early = if inspect {
+            measured = chains.plant.wear;
+            learner.learn(x, measured - prediction, &growth);
+            measured >= THRESHOLD
+        } else {
+            learner.samples >= growth.window as u64
+                && measured >= CONFIRMATION
+                && prediction >= THRESHOLD
+                // Only intervene if projected wear could reach failure before
+                // the next observation or scheduled service, whichever is first.
+                && prediction * (chains.running+PERIOD-h%PERIOD).min(INTERVAL) as f64
+                    >= chains.running as f64
+        };
+        if early && !inspect && chains.running < INTERVAL && chains.plant.wear < 1. {
+            cell.requests += 1;
+        }
+        chains.schedule(early);
+    }
+    *cell.controls.entry(c.control.clone()).or_default() += 1;
+    cell.parameters += width as u64;
+    cell.updates += learner.samples;
+    cell.selected += learner.added - learner.retired;
+    cell.fixed += fixed.hours.work_hours;
+    cell.condition += condition.hours.work_hours;
+    cell.chains += chains.hours.work_hours;
+}
+
+fn simulate(
+    row: &csv::StringRecord,
+    sectors: &[Sector],
+    controls: &Map<Control>,
+    hours: u64,
+    seed: u64,
+) -> Result<Country> {
+    let iso = &row[0];
+    let mut rng = StdRng::seed_from_u64(
+        iso.bytes()
+            .fold(seed, |s, b| s.wrapping_mul(257).wrapping_add(b as u64)),
+    );
+    let mut rows = vec![];
+    for (sector, group) in sectors.iter().enumerate() {
+        let employment = row[sector + 3].parse::<u64>()?;
+        if employment == 0 {
+            continue;
+        }
+        let mut cell = Cell {
+            sector,
+            employment,
+            ..Cell::default()
+        };
+        let types: Vec<_> = group.controls.split_whitespace().collect();
+        let offset = rng.gen_range(0..types.len());
+        for i in 0..=employment / 1_000_000 {
+            let c = &controls[types[(offset + i as usize) % types.len()]];
+            trial(c, hours, rng.gen_range(0..10000), &mut cell);
+        }
+        rows.push(cell);
+    }
+    Ok(Country {
+        iso: iso.to_owned(),
+        name: row[1].to_owned(),
+        year: row[2].parse()?,
+        rows,
+    })
+}
+
+pub(crate) fn run(hours: u64, seed: u64, mut out: impl Write) -> Result<()> {
+    let sectors = csv::Reader::from_reader(SECTORS)
+        .deserialize::<Sector>()
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut controls = catalog()?;
+    for entry in
+        csv::Reader::from_reader(include_bytes!("../../../data/extra-controls.csv").as_slice())
+            .deserialize::<Control>()
+    {
+        let c = entry?;
+        ensure!(
+            controls.insert(c.control.clone(), c).is_none(),
+            "Duplicate scenario control"
+        );
+    }
+    let mut reader = csv::Reader::from_reader(ACTIVITY);
+    let header = reader.headers()?;
+    ensure!(
+        header.len() == sectors.len() + 3
+            && sectors
+                .iter()
+                .enumerate()
+                .all(|(i, s)| s.code == header[i + 3]
+                    && !s.controls.is_empty()
+                    && s.controls
+                        .split_whitespace()
+                        .all(|k| controls.contains_key(k))),
+        "Invalid world sector definitions"
+    );
+    let panel = reader.records().collect::<Result<Vec<_>, _>>()?;
+    ensure!(
+        hours > 0 && hours <= (1u64 << 53) / 10000,
+        "Invalid world simulation duration"
+    );
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build()?;
+    let mut countries = Vec::new();
+    let mut count = 0;
+    let mut parameters = 0;
+    let mut gain = 0i64;
+    for chunk in panel.chunks(12) {
+        let next = pool.install(|| {
+            chunk
+                .par_iter()
+                .map(|row| simulate(row, &sectors, &controls, hours, seed))
+                .collect::<Result<Vec<_>>>()
+        })?;
+        for cell in next.iter().flat_map(|c| &c.rows) {
+            count += cell.controls.values().sum::<usize>();
+            parameters += cell.parameters;
+            gain += cell.chains as i64 - cell.fixed as i64;
+        }
+        countries.extend(next);
+        eprintln!("World {}/{} economies | {count} sampled controls | {parameters} parameters | {gain:+} simulated equipment-hours",countries.len(),panel.len());
+    }
+    let payload = json!({
+        "hours":hours, "seed":seed.to_string(), "countries":countries,
+        "sectors":sectors, "controls":controls, "families":FAMILIES,
+        "channels":[
+            "demand","feedback","stress","error","absolute error","demand change",
+            "response change","error change","smoothed error","smoothed stress",
+            "demand × feedback","stress²","feedback²","command gap","service age",
+            "response gap","drift","drift²","drift × stress","drift × demand",
+            "drift × feedback","drift × error","drift × smoothed stress","drift × travel"
+        ]
+    });
+    let (head, tail) = include_str!("world.html")
+        .split_once("/*DATA*/")
+        .context("Missing report marker")?;
+    write!(
+        out,
+        "{head}{};const outlines={};{tail}",
+        serde_json::to_string(&payload)?.replace('<', "\\u003c"),
+        include_str!("../../../data/outlines.json")
+    )?;
+    out.flush()?;
+    Ok(())
+}

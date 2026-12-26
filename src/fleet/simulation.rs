@@ -3,14 +3,14 @@
 use super::*;
 
 #[derive(Default)]
-struct Plant {
+pub(super) struct Plant {
     feedback: f64,
-    wear: f64,
+    pub(super) wear: f64,
     previous: f64,
     service: Vec<String>,
 }
 impl Plant {
-    fn step(&mut self, hour: u64, index: usize, c: &Control) -> Map<f64> {
+    pub(super) fn step(&mut self, hour: u64, index: usize, c: &Control) -> Map<f64> {
         if !self.service.is_empty() {
             self.wear = 0.;
         }

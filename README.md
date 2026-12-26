@@ -2,9 +2,42 @@
 
 **Chains is a local Rust program for learning from equipment telemetry, tracking maintenance and comparing simulated control policies.** It builds one CPU executable named `industry`. It reads YAML, CSV and JSON Lines and writes local files and standard output. You can start with a single observation, a historical CSV, or a synthetic experiment.
 
-[Command reference](#command-reference) · [Automatic discovery](#automatic-control-discovery) · [Fleet schedules](#stream-observations-and-schedule-work) · [Parallel saves](#parallel-inference-and-automatic-saves) · [Online learning](#persistent-online-learning) · [Pump experiment](#predictive-maintenance) · [Regression](#numeric-regression) · [Recovery](#troubleshooting-and-recovery) · [Verification](#verify)
+[Run the world simulation](#run-the-world-simulation) · [Command reference](#command-reference) · [Global atlas](#global-control-atlas) · [Industry comparison](#compare-work-hours-across-industries) · [Automatic discovery](#automatic-control-discovery) · [Fleet schedules](#stream-observations-and-schedule-work) · [Parallel saves](#parallel-inference-and-automatic-saves) · [Online learning](#persistent-online-learning) · [Pump experiment](#predictive-maintenance) · [Regression](#numeric-regression) · [Recovery](#troubleshooting-and-recovery) · [Verification](#verify)
 
 **Scope.** Live discovery works on data you supply. Chains does not scan networks, poll equipment, write PLC registers, actuate devices, schedule technicians or certify maintenance intervals. The fleet learner estimates current normalized wear. Only the dedicated pump experiment projects a 12-hour trajectory and searches a control policy. Validate your units, telemetry, thresholds and models independently before using any result in operational decisions.
+
+## Run the world simulation
+
+**View the example first.** Download [chains-world.html](chains-world.html) using GitHub’s **Download raw file** button and open the saved file in a browser with JavaScript enabled. The GitHub file viewer shows the source. The interactive map, filters and CSV export run locally.
+
+**Generate your own report.** Install Git and [Rust with Cargo](https://www.rust-lang.org/tools/install) (Rust 1.88 or newer). The first build may need internet access to download dependencies. The simulator includes the country data, control profiles and map. You can run it without Python, a training CSV, a model checkpoint or a network connection after building.
+
+1. Get the source. If you already have a checkout, open a terminal in the directory containing `Cargo.toml` and skip this step.
+
+   ```sh
+   git clone https://github.com/jordanlegare/chains.git
+   cd chains
+   ```
+
+2. Build and run. On Linux or macOS, use the following commands.
+
+   ```sh
+   cargo build --release --locked
+   ./target/release/industry simulate 720 42 --world > my-world.html
+   ```
+
+   On Windows, run these commands in PowerShell. The second command uses Command Prompt to preserve the report’s UTF-8 encoding across PowerShell versions.
+
+   ```powershell
+   cargo build --release --locked
+   cmd.exe /c "target\release\industry.exe simulate 720 42 --world > my-world.html"
+   ```
+
+3. Wait for `World 182/182 economies` and the terminal prompt to return. Open **my-world.html** in the repository directory. The default run shows 6,269 sampled controls and 200,608 input parameters. Select a country, then **Industries**, to see the equipment-hours gained or lost in each sector.
+
+The first number is the simulated hours per control. The second is the random seed. Keep both values unchanged to reproduce the bundled example. To run a full 365-day scenario, replace `720` with `8760` and choose a new output filename. Redirection with `>` replaces an existing file. Keep progress messages separate from HTML by leaving stderr in the terminal.
+
+If Cargo cannot find `Cargo.toml`, check your working directory. If the file is empty, check that the build and simulation finished successfully. If the page shows HTML code, open the downloaded file in a browser. For a blank dashboard, enable JavaScript for the local file and reload it. See [the atlas guide](#global-control-atlas) for the sampling method, baselines and limitations.
 
 ## Command reference
 
@@ -17,7 +50,7 @@ industry fleet live PROFILE --state FILE
 industry fleet inventory PROFILE --state FILE
 industry fleet status PROFILE --state FILE
 industry live PROFILE --state FILE
-industry simulate [HOURS] [SEED] [--fixed | --compare | --report | --stream] [--config FILE] [--state FILE]
+industry simulate [HOURS] [SEED] [--fixed | --compare | --world | --report | --stream] [--config FILE] [--state FILE]
 industry create [CONFIG]
 industry run [CONFIG] [--trace]
 industry save SNAPSHOT [CONFIG]
@@ -33,18 +66,95 @@ Use `fleet live` for multiple assets and changing parameter sets. Use `live` for
 | Multiple assets and changing telemetry | [`fleet simulate`, `fleet live`, `fleet inventory` and `fleet status`](#fleet-maintenance) | Per-asset learning, discovery and maintenance schedules |
 | Ordered measurements and a known numeric target | [`create` and `run --trace`](#numeric-regression) | A scalar prediction averaged across saved chains, with intermediate values for debugging |
 | Named equipment readings with optional outcomes | [`live PROFILE --state FILE`](#persistent-online-learning) | Persistent online corrections and selected sensors |
-| A pump scenario in YAML | [`simulate --compare` or `--report`](#predictive-maintenance) | A paired experiment with alarm hours, servicing, speed, resource use and forecast errors |
+| Worldwide synthetic sample | [`simulate --world`](#global-control-atlas) | Offline HTML5 atlas with country and industry comparisons, model effect and CSV export |
+| All catalog controls | [`simulate --compare`](#compare-work-hours-across-industries) | Live progress, work hours recovered by industry and detailed JSON for every control |
+| A pump scenario in YAML | [`simulate --report`](#predictive-maintenance) | An offline comparison with alarm hours, servicing, speed, resource use and forecast errors |
 | A sequence of hourly pump observations | [`simulate --stream`](#stream-observations-locally) | One JSON recommendation per observation, including predicted wear, active inputs and stability |
 
-### Try a paired experiment
+### Compare work hours across industries
 
-From the repository root with Rust 1.88 or newer, run the same 720 simulated hours under adaptive and fixed controls.
+Run the full comparison from the repository root. This example leaves progress and the final industry table visible in the terminal and saves the complete JSON report to a file.
 
 ```sh
-cargo run --release --locked -- simulate 720 42 --compare
+cargo run --release --locked -- simulate 720 42 --compare > comparison.json
 ```
 
-Read `alarms` alongside `mean_speed`, `mean_cooling` and `mean_oil`. A lower alarm count may come with slower operation or higher resource use. [Generate the offline replay](#predictive-maintenance) to see when those trade-offs occur.
+The command runs the dedicated pump experiment under both policies, then compares maintenance policies for **one simulated asset per built-in control** from [controls.csv](controls.csv). Each pair starts with the same state and follows the same seeded demand schedule. The separate pump benchmark retains its original `adaptive` and `fixed` JSON keys. Only the catalog pump contributes to fleet totals. `--config` changes pump settings and can supply the shared duration and seed. The comparison uses the built-in fleet catalog and synthetic service rules below. Use `fleet simulate PROFILE HOURS --all` for extra YAML controls and site-specific schedules.
+
+**During the run**, standard error shows pump progress, then fleet totals after the first hour, roughly every tenth of the run and at completion. Each fleet update includes controls, admitted parameters, work hours for both policies, signed recovered hours and the number of industries ahead, tied or behind. At the end, a table lists every industry and the fleet total. Redirect stderr separately with `2> comparison.log` to keep that text. Standard output contains one JSON document.
+
+**Recovered work hours = adaptive equipment-hours online − fixed equipment-hours online.** One control running for an hour earns one equipment-hour. Two controls running together earn two. Negative values mean additional downtime under the adaptive policy. These are simulated availability differences. They do not measure staff hours saved, output volume or financial returns.
+
+| Comparison rule | Fixed fleet | Adaptive fleet |
+|---|---|---|
+| Planned maintenance | After 96 running hours | Same interval, with earlier condition-based service |
+| Wear observations | No early intervention | Every fourth simulation hour while running, starting at hour zero |
+| Early service | None | Measured wear reaches 0.7, or a model review at 0.7 after a full training window and a latest observed wear of at least 0.5 since service |
+| Planned downtime | 1 hour | 1 hour |
+| Failure at wear 1.0 | 8 repair hours | 8 repair hours |
+
+The [comparison model](src/fleet/compare.rs) starts downtime in the following hour. Failure takes priority over planned service. Completion resets wear and restarts the interval. Only offline hours inside the requested duration count. For each policy, work hours plus planned and repair downtime equal duration times control count. The model assumes independent assets and available service crews. It acts on qualifying model reviews only inside this experiment. Live reviews remain advisory. Gains reflect both the maintenance rules and learning. They cannot be attributed to the predictor alone.
+
+**Parameters** count admitted control–signal pairs once. Each control starts with demand, its feedback field and stress. Drift appears from zero-based hour 12. With sufficient memory the 68 controls grow from 204 to 272 parameters. Shared names count separately across machines. Repeated readings and neural weights do not increase this count.
+
+Selected results for 720 hours and seed 42 with all signals admitted follow. The total includes all 56 industry labels.
+
+| Industry | Controls | Parameters | Fixed hours | Adaptive hours | Recovered hours |
+|---|---:|---:|---:|---:|---:|
+| Agriculture | 2 | 8 | 1,353 | 1,416 | +63 |
+| Automotive | 1 | 4 | 713 | 713 | 0 |
+| Spacecraft | 2 | 8 | 1,377 | 1,423 | +46 |
+| Water | 1 | 4 | 713 | 711 | −2 |
+| **All industries** | **68** | **272** | **46,553** | **48,269** | **+1,716** |
+
+Read `fleet.totals`, `fleet.by_industry` and `fleet.by_control` in `comparison.json`. Each control includes its `industry`, admitted `signals` and `summary`. Summaries contain `controls`, `parameters`, `recovered_work_hours`, `model_service_requests` and the `fixed` and `adaptive` hour breakdowns (`work_hours`, `planned_downtime`, `repair_downtime`). A model request counts when issued, even if its service would begin after the run ends. `fleet.assumptions` records the timing and thresholds.
+
+For the separate pump benchmark, read `alarms` alongside `mean_speed`, `mean_cooling` and `mean_oil`. A lower alarm count may come with slower operation or higher resource use. [Generate the offline pump replay](#predictive-maintenance) to see when those trade-offs occur.
+
+## Global control atlas
+
+Follow the [world simulation quick start](#run-the-world-simulation) to build the executable and generate your offline HTML5 report.
+
+`simulate --compare --world` selects the same worldwide comparison. Duration and seed default to 720 and 42. Use `--compare` alone for the original pump and 68-control fleet JSON report. Use `--report` for the pump replay. World mode rejects pump configurations, checkpoint paths and unrelated simulation modes.
+
+### Read the report
+
+- Start with the worldwide totals. Select a country or territory on the map or in the menu, then select an industry. The map keeps all economies visible for comparison. The map baseline switches between fixed and condition-only maintenance.
+- Compare **downtime** under three policies. The headline measures the whole Chains policy against fixed maintenance. The separate model comparison measures the incremental effect of adding model decisions to condition checks.
+- Open **Results explorer** for totals by economy, industry or country × industry. Select column headings to sort and row names to drill down. Search limits the table. Export CSV downloads the underlying country–industry rows for the current selection, with source year, employment, control mix, parameters, updates, requests and work hours. Use Reset filters for the complete panel.
+- Open **Control types and kernel inputs** for the signal definitions and **Methods & sources** for assumptions, attribution and limitations. Countries missing from the generalized map remain selectable in the menu.
+
+### What makes a worldwide sample
+
+The [embedded panel](data/activity.csv) contains 182 economies and 19 sections of [UN ISIC Rev. 4](https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_4_publication_English.pdf), from agriculture to other services. It omits households and extraterritorial organizations. Each positive country–sector cell receives one control plus one for each full million employed people. The floor gives small sectors visible coverage and overweights them relative to proportional sampling. Countries without data are excluded.
+
+The 3,458 cells produce **6,269 synthetic controls**. The scenario cycles through [curated equipment lists](data/sectors.csv) with a seeded starting point. It combines the 68 [base controls](controls.csv) with [45 world-only profiles](data/extra-controls.csv). Aerospace systems appear as research equipment analogues. No catalog assignment asserts a particular country operates a specific device.
+
+The input is [ILOSTAT modeled employment](https://ilostat.ilo.org/data/bulk/) by activity, including imputed estimates. Employment determines sample size only. These figures cannot establish an installed control count, national productivity, market share, labor hours saved or actual worldwide economic impact. Countries use the latest complete year through 2024. Seven use older data, including Syria in 2012 and South Sudan in 2014. The outcomes reflect scenario composition and demand phases. Comparisons across economies are illustrative.
+
+### Kernel handling and common denominator
+
+The [world runner](src/fleet/compare/world.rs) processes countries in small batches on two workers. Each control gets an independent adaptive layer, a matched demand phase across policies and a distinct history. Only summary data survives the trial. Memory for model history stays bounded as the duration grows. World mode uses its own fixed limits and does not reuse production checkpoints or fleet YAML limits.
+
+Each control starts with 16 shared channels and eight family-specific transforms. At zero-based hour 12 the kernel admits eight drift channels without discarding its learned state. Each complete model handles 32 inputs. They include demand, feedback, stress, tracking error, rates of change, service age and family-specific proxies. These are dimensionless engineered features, many correlated, not individual readings from physical devices. The report counts each input once per model. It separately counts label updates and final active neurons.
+
+The fixed baseline runs 96 hours between one-hour services. Failure at full wear instead takes eight repair hours. The condition-only policy also inspects every 24 simulation hours while running and services at 70% measured wear. Chains adds online predictions with a four-label scoring window, eight active neurons maximum and a learning rate of 0.35. After four labels, an early model request needs at least 50% measured wear since service, predicted wear of 70% or more and projected failure by the earlier of the next check and scheduled stop. Projection assumes the current estimate divided by running age continues as a constant wear rate. These experiment settings differ from the four-hour observations in the standard catalog comparison.
+
+**Recovered hours per 1,000 scheduled equipment-hours** equals 1,000 × (Chains work hours − baseline work hours) / (controls × duration). The denominator uses the sum of scheduled equipment-hours. It does not average national percentages. Positive and negative changes are both retained.
+
+| Default scenario, 720 hours and seed 42 | Work hours | Offline hours |
+|---|---:|---:|
+| Fixed schedule | 4,314,457 | 199,223 |
+| Condition checks | 4,458,347 | 55,333 |
+| Chains with learned reviews | 4,458,102 | 55,578 |
+
+The sample has 4,513,680 scheduled equipment-hours, 200,608 admitted inputs and 185,898 learning updates. Chains recovers 143,645 hours over fixed scheduling (31.82 per 1,000) and loses 245 hours compared with condition checks alone. This example shows why the model needs its own baseline. No field performance is implied.
+
+### Data provenance and refresh
+
+- ILO, ILOSTAT, [EMP_2EMP_SEX_ECO_NB_A](https://rplumber.ilo.org/data/indicator/?id=EMP_2EMP_SEX_ECO_NB_A), both sexes (`SEX_T`), `ECO_ISIC4_A` through `ECO_ISIC4_S`. Adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The extract converts thousands to persons, excludes regional aggregates and selects the latest complete year per economy through 2024. The ILO has not endorsed the scenario. See [ILO terms](https://www.ilo.org/rights-and-permissions).
+- [World Bank metadata](https://data.worldbank.org/indicator/NV.IND.MANF.CD) supplies country names and a nonaggregate filter. Taiwan is included separately. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) supplies public-domain 1:110m boundaries rounded into offline SVG paths.
+- The source snapshot was prepared on 2026-12-25. To rebuild the data files, run `python3 scripts/world_data.py /tmp/chains-source-cache` from the repository root. The script downloads missing files and reuses cached files. Upstream revisions can change coverage, totals and tests. Review the data changes, rerun verification and regenerate the HTML. No download is needed for ordinary builds or simulations.
 
 ## Fleet maintenance
 
@@ -198,7 +308,7 @@ The [stream pipeline](src/checkpoint.rs) has one inference worker and one ordere
 | `simulate --stream --state FILE` | Every valid row | Pump session, previous forecast model, feature selection and stability |
 | `simulate --state FILE` with CSV output | End of each successfully written chunk | Session, simulated plant, hour and random generator |
 | `create` | End of each training run | A new chain file with the best training epoch and normalization |
-| `fleet simulate`, `simulate --compare`, `simulate --report`, `run`, `inventory` and `status` | No model writes | Redirect results if you want to keep them |
+| `fleet simulate`, `simulate --compare`, `simulate --world`, `simulate --report`, `run`, `inventory` and `status` | No model writes | Redirect results if you want to keep them |
 
 The first three modes overlap saving and inference when input is already available. A client that waits for each reply before sending another row sees the full save latency. The pump also runs planning and learning on a separate two-worker pool. Fleet snapshots share unchanged assets through reference counting and copy the asset being edited. Scalar snapshots share the frozen ensemble. The memory budget excludes the extra index and temporary copies.
 
@@ -381,7 +491,7 @@ The default experiment runs 720 hours with seed 42. Demand varies with a noisy c
 
 ### Compare outcomes
 
-`--compare` prints JSON for both policies with the same demand and noise even when service times diverge. Fixed mode holds 85% speed, 45% cooling and 45% oil feed and retains predictive servicing. CSV runs print a JSON summary to stderr. HTML reports support up to 10,000 hours.
+The pump section of [`--compare`](#compare-work-hours-across-industries) reports both policies with the same demand and noise even when service times diverge. Fixed mode holds 85% speed, 45% cooling and 45% oil feed and retains predictive servicing. CSV runs print a JSON summary to stderr. HTML reports support up to 10,000 hours.
 
 | Default run, seed 42 | Adaptive | Fixed |
 |---|---:|---:|
@@ -526,7 +636,7 @@ Back up the profile, executable version, retained telemetry, service records and
 
 ## Verify
 
-The test suite exercises discovery and confirmation, dynamic parameter windows, checkpoint equivalence across restarts, overlapping inference and save failure, service scheduling, memory pressure, pump forecasts, numeric training and snapshot validation.
+The test suite exercises catalog coverage, industry totals, downtime accounting, discovery and confirmation, dynamic parameter windows, checkpoint equivalence across restarts, overlapping inference and save failure, service scheduling, memory pressure, pump forecasts, numeric training and snapshot validation.
 
 
 ```sh
